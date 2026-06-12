@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>装机配件价格看板</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <!-- 移动端侧栏遮罩 -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <div class="app-container">
+
+        <!-- 顶部导航（含汉堡菜单） -->
+        <header class="header">
+            <div class="header-title">
+                <button class="hamburger" id="hamburgerBtn" aria-label="Toggle sidebar">☰</button>
+                <span class="icon">💻</span>
+                <h1>装机配件价格看板</h1>
+            </div>
+            <div class="header-last-update" id="headerUpdate">
+                <span class="label">最后更新:</span>
+                <span id="headerUpdateTime">--</span>
+            </div>
+        </header>
+
+        <!-- 副标题 -->
+        <div class="subtitle-bar">
+            <span>价格基于多平台最低价汇总，周/月/季K展示 OHLC</span>
+            <span id="platformCount"></span>
+        </div>
+
+        <!-- 主体 -->
+        <div class="main-content">
+
+            <!-- 左侧侧边栏：产品列表 + 平台筛选 -->
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-scroll">
+
+                    <!-- 产品列表 -->
+                    <div class="sidebar-header">📦 监控产品</div>
+                    <ul class="product-list" id="productList">
+                        <li class="product-item" style="justify-content:center;text-align:center;color:var(--text-secondary);cursor:default;border-left:none;">
+                            <div class="product-price loading">加载中...</div>
+                        </li>
+                    </ul>
+
+                    <!-- 分隔线 + 平台筛选面板 -->
+                    <div class="filter-panel">
+                        <div class="filter-header" id="filterHeader">
+                            <span>📡 平台筛选</span>
+                            <span class="filter-arrow" id="filterArrow">▼</span>
+                        </div>
+                        <div class="filter-body" id="filterBody">
+                            <div style="padding:4px 16px 2px;display:flex;gap:8px;">
+                                <span id="selectAllBtn" style="cursor:pointer;font-size:10px;color:var(--accent-blue);">全选</span>
+                                <span id="deselectAllBtn" style="cursor:pointer;font-size:10px;color:var(--text-muted);">取消全选</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </aside>
+
+            <!-- 右侧图表区 -->
+            <section class="chart-area">
+
+                <!-- 悬浮工具栏（产品名 + 当前平台 + K线周期 + 平台切换） -->
+                <div class="chart-overlay-toolbar" id="chartOverlay">
+                    <div class="chart-title" id="chartTitle">请选择一个产品</div>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <span id="currentSourceBadge" style="display:none;font-size:11px;color:var(--text-secondary);background:var(--bg-tertiary);padding:2px 8px;border-radius:10px;"></span>
+                        <select id="sourceSelector" style="display:none;background:var(--bg-primary);color:var(--text-primary);border:1px solid var(--border);border-radius:4px;padding:2px 6px;font-size:11px;"></select>
+                        <div class="ktype-buttons" id="ktypeButtons" style="background:var(--bg-primary);">
+                            <button class="ktype-btn" data-type="weekly">周K</button>
+                            <button class="ktype-btn active" data-type="monthly">月K</button>
+                            <button class="ktype-btn" data-type="quarterly">季K</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 上方折线图（60%） -->
+                <div class="chart-sub-container" id="lineChartContainer" style="flex:3;margin-top:32px;min-height:250px;">
+                    <div class="skeleton-chart" id="lineSkeleton"><div class="skeleton-bars"><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div></div><div class="skeleton-text"></div></div>
+                    <!-- 图例 -->
+                    <div class="chart-legend" id="lineLegend" style="position:absolute;top:6px;right:10px;z-index:6;display:none;gap:4px;flex-wrap:wrap;pointer-events:auto;"></div>
+                    <div class="state-message" id="lineEmpty" style="display:flex;"><div class="msg-icon">📈</div><div class="msg-text">请勾选平台以查看价格走势</div></div>
+                    <div id="lineChart" style="width:100%;height:100%;"></div>
+                </div>
+
+                <!-- 下方 K 线图（40%） -->
+                <div class="chart-sub-container" id="candleChartContainer" style="flex:2;min-height:180px;">
+                    <div class="skeleton-chart" id="candleSkeleton"><div class="skeleton-bars"><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div></div><div class="skeleton-text"></div></div>
+                    <div class="loading-overlay" id="candleLoading"><div class="spinner"></div></div>
+                    <div class="state-message" id="candleEmpty" style="display:none;"><div class="msg-icon">📊</div><div class="msg-text">请选择平台查看 K 线</div></div>
+                    <div class="state-message" id="candleError" style="display:none;"><div class="msg-icon">⚠️</div><div class="msg-text">K线加载失败</div></div>
+                    <div id="candleChart" style="width:100%;height:100%;"></div>
+                </div>
+
+            </section>
+        </div>
+
+        <!-- 底部状态栏 -->
+        <footer class="status-bar">
+            <div class="status-left">
+                <div class="status-item"><span class="status-dot" id="statusDot"></span><span id="statusText">正在连接...</span></div>
+                <div class="status-item"><span id="productCount">产品: 0</span></div>
+                <div class="status-item"><span id="platformCountBar">平台: --</span></div>
+            </div>
+            <div class="status-right">
+                <div class="status-item"><span id="dataSource">来源: --</span></div>
+                <div class="status-item"><span id="debugToggle" style="cursor:pointer;color:var(--text-muted);font-size:12px;" onclick="__toggleDebug()">🛠️ 调试</span></div>
+            </div>
+        </footer>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- 调试面板（默认隐藏） -->
+    <div id="debugPanel" style="display:none;position:fixed;bottom:0;left:0;right:0;height:200px;background:#1a0000;color:#00ff41;font-family:monospace;font-size:12px;padding:8px;overflow-y:auto;z-index:9999;border-top:2px solid #ff0000;white-space:pre-wrap;line-height:1.4;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span style="color:#ff4444;font-weight:bold;">⚠️ 调试面板 (错误日志)</span>
+        <span id="debugStatus" style="color:#888;"></span>
+      </div>
+      <div id="debugLog"></div>
+    </div>
+
+    <script defer src="/static/lightweight-charts.standalone.production.js"></script>
+
+    <script>
+    (function() {
+        'use strict';
+
+        // ===== 调试面板 =====
+        var _origConsoleError = console.error;
+        var debugEl = null;
+        function getDebugEl() {
+            if (!debugEl) debugEl = document.getElementById('debugLog');
+            return debugEl;
+        }
+        function debugLog(msg, isError) {
+            try {
+                var el = getDebugEl();
+                if (el) {
+                    var line = document.createElement('div');
+                    line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+                    line.style.color = isError ? '#ff6b6b' : '#00ff41';
+                    el.appendChild(line);
+                    el.scrollTop = el.scrollHeight;
+                }
+            } catch(e) {}
+        }
+        function debugError(msg, err) {
+            var full = msg;
+            if (err) {
+                full += ' | ' + (err.message || err);
+                if (err.stack) full += ' | stack: ' + err.stack.split('\n').slice(0,3).join(' ');
+            }
+            debugLog(full, true);
+            _origConsoleError.call(console, msg, err);
+        }
+
+        // 劫持全局错误
+        window.onerror = function(msg, url, line, col, err) {
+            debugError('GLOBAL: ' + msg + ' (' + url + ':' + line + ')', err);
+        };
+        window.addEventListener('unhandledrejection', function(e) {
+            debugError('UNHANDLED PROMISE: ' + (e.reason || 'unknown'), e.reason);
+        });
+
+        // 劫持 console.error
+        console.error = function() {
+            var args = Array.prototype.slice.call(arguments);
+            debugError(args.map(function(a){ return typeof a === 'object' ? (a && a.message) || JSON.stringify(a) : String(a); }).join(' '));
+        };
+
+        function forceMinHeight() {
+            var containers = ['lineChartContainer', 'candleChartContainer'];
+            containers.forEach(function(id) {
+                var el = document.getElementById(id);
+                if (el) {
+                    var h = el.offsetHeight;
+                    var w = el.offsetWidth;
+                    debugLog('容器 ' + id + ' 高度=' + h + 'px 宽度=' + w + 'px');
+                    if (h < 100) {
+                        if (id === 'lineChartContainer') { el.style.height = '350px'; }
+                        else { el.style.height = '250px'; }
+                        el.style.minHeight = '200px';
+                        debugError(id + ' 高度=' + h + '，已强制固定高度');
+                        h = el.offsetHeight;
+                        debugLog('强制后 ' + id + ' 高度=' + h + 'px');
+                    }
+                } else {
+                    debugError('DOM元素 #' + id + ' 不存在');
+                }
+            });
+        }
+
+        // ===== 状态 =====
+        let lineChart = null, candleChart = null;
+        let lineSeriesMap = {};      // {source: lineSeries}
+        let allSeriesData = {};       // {source: [{time:epoch, value:n}]} — 备份数据用于恢复
+        let candleSeries = null;
+        let currentProductId = null;
+        let currentKType = 'monthly';
+        let currentSource = null;
+        let products = [];
+        let platformInfo = [];        // [{id, name, color, icon}]
+        let filterChecked = {};       // {source: true/false}
+        let chartsReady = false;
+        let bestPriceData = [];
+        
+
+        const $ = (s) => document.querySelector(s);
+        const $$ = (s) => document.querySelectorAll(s);
+
+        const el = {
+            productList:    $('#productList'),
+            chartTitle:     $('#chartTitle'),
+            lineChartEl:    $('#lineChart'),
+            candleChartEl:  $('#candleChart'),
+            lineLegend:     $('#lineLegend'),
+            lineSkeleton:   $('#lineSkeleton'),
+            lineEmpty:      $('#lineEmpty'),
+            candleSkeleton: $('#candleSkeleton'),
+            candleLoading:  $('#candleLoading'),
+            candleEmpty:    $('#candleEmpty'),
+            candleError:    $('#candleError'),
+            statusDot:      $('#statusDot'),
+            statusText:     $('#statusText'),
+            headerUpdate:   $('#headerUpdateTime'),
+            productCount:   $('#productCount'),
+            dataSource:     $('#dataSource'),
+            toastContainer: $('#toastContainer'),
+            ktypeButtons:   $('#ktypeButtons'),
+            platformCount:  $('#platformCount'),
+            platformCountBar: $('#platformCountBar'),
+            sourceSelector: $('#sourceSelector'),
+            currentSourceBadge: $('#currentSourceBadge'),
+            filterHeader:   $('#filterHeader'),
+            filterBody:     $('#filterBody'),
+            sidebar:        $('#sidebar'),
+            sidebarOverlay: $('#sidebarOverlay'),
+            hamburgerBtn:   $('#hamburgerBtn'),
+        };
+
+        // ===== Toast =====
+        function showToast(msg, type) {
+            type = type || 'error';
+            var div = document.createElement('div');
+            div.className = 'toast ' + type;
+            div.textContent = msg;
+            el.toastContainer.appendChild(div);
+            setTimeout(function(){ div.classList.add('fade-out'); setTimeout(function(){ div.remove(); },300); }, 3000);
+        }
+
+        // ===== 移动端侧边栏 =====
+        function toggleSidebar() {
+            el.sidebar.classList.toggle('open');
+            el.sidebarOverlay.classList.toggle('visible');
+        }
+
+        // ===== 初始化图表 =====
+        function initBothCharts() {
+            debugLog('initBothCharts 开始执行');
+            forceMinHeight();
+
+            if (!window.LightweightCharts) {
+                debugLog('等待 LightweightCharts 库加载...');
+                var ck = setInterval(function(){ if(window.LightweightCharts){ clearInterval(ck); initBothCharts(); } }, 100);
+                return;
+            }
+
+            try {
+                chartsReady = true;
+                debugLog('LightweightCharts 已就绪，开始创建图表');
+
+                var lRect = $('#lineChartContainer').getBoundingClientRect();
+                debugLog('折线图容器: ' + Math.floor(lRect.width) + 'x' + Math.floor(lRect.height));
+                lineChart = LightweightCharts.createChart(el.lineChartEl, {
+                width: Math.floor(lRect.width), height: Math.floor(lRect.height),
+                layout: { background:{type:'solid',color:'#0d1117'}, textColor:'#8b949e', fontSize:10 },
+                grid: { vertLines:{color:'#21262d',style:LightweightCharts.LineStyle.Dotted}, horzLines:{color:'#21262d',style:LightweightCharts.LineStyle.Dotted} },
+                timeScale: { borderColor:'#21262d', timeVisible:false, tickMarkFormatter:function(t){ var d=new Date(t*1000); return (d.getMonth()+1)+'/'+d.getDate(); } },
+                rightPriceScale: { borderColor:'#21262d', scaleMargins:{top:0.06,bottom:0.06} },
+                crosshair: { mode:LightweightCharts.CrosshairMode.Normal },
+                handleScroll: {vertTouchDrag:false}, handleScale:{axisPressedMouse:{time:true,price:true}},
+            });
+
+            var cRect = $('#candleChartContainer').getBoundingClientRect();
+            candleChart = LightweightCharts.createChart(el.candleChartEl, {
+                width: Math.floor(cRect.width), height: Math.floor(cRect.height),
+                layout: { background:{type:'solid',color:'#0d1117'}, textColor:'#8b949e', fontSize:10 },
+                grid: { vertLines:{color:'#21262d',style:LightweightCharts.LineStyle.Dotted}, horzLines:{color:'#21262d',style:LightweightCharts.LineStyle.Dotted} },
+                timeScale: { borderColor:'#21262d', timeVisible:false, fixLeftEdge:true, fixRightEdge:true, barSpacing:10, minBarSpacing:6, tickMarkFormatter:function(t){ return t; } },
+                rightPriceScale: { borderColor:'#21262d', scaleMargins:{top:0.05,bottom:0.05} },
+                crosshair: { mode:LightweightCharts.CrosshairMode.Normal, vertLine:{color:'#58a6ff',width:1,labelBackgroundColor:'#58a6ff'}, horzLine:{color:'#58a6ff',width:1,labelBackgroundColor:'#58a6ff'} },
+                handleScroll: {vertTouchDrag:false}, handleScale:{axisPressedMouse:{time:true,price:true}},
+            });
+
+            candleSeries = candleChart.addCandlestickSeries({
+                upColor:'#3fb950', downColor:'#f85149', borderDownColor:'#f85149', borderUpColor:'#3fb950',
+                wickDownColor:'#f85149', wickUpColor:'#3fb950', priceFormat:{type:'price',precision:0,minMove:1},
+            });
+
+            el.lineSkeleton.style.display = 'none';
+            el.candleSkeleton.style.display = 'none';
+            debugLog('两个图表对象创建成功');
+
+            // 图表就绪后加载数据（currentProductId 应由 boot() 先设置好）
+            if (currentProductId) loadDataForProduct(currentProductId);
+
+            var rt;
+            window.addEventListener('resize', function(){
+                clearTimeout(rt);
+                rt = setTimeout(function(){
+                    if(lineChart){ var lr=$('#lineChartContainer').getBoundingClientRect(); if(lr.width>0) lineChart.applyOptions({width:Math.floor(lr.width),height:Math.floor(lr.height)}); }
+                    if(candleChart){ var cr=$('#candleChartContainer').getBoundingClientRect(); if(cr.width>0) candleChart.applyOptions({width:Math.floor(cr.width),height:Math.floor(cr.height)}); }
+                },150);
+            });
+
+            } catch (e) {
+                debugError('initBothCharts 异常', e);
+                chartsReady = false;
+            }
+        }
+
+        // ===== 折线图可见性切换 =====
+        function toggleLineVisibility(source, visible) {
+            var ser = lineSeriesMap[source];
+            if (!ser) return;
+
+            if (visible) {
+                // 恢复数据
+                var data = allSeriesData[source];
+                if (data && data.length > 0) {
+                    ser.setData(data);
+                }
+                ser.applyOptions({ visible: true });
+                totalVisibleLineCount++;
+            } else {
+                ser.applyOptions({ visible: false });
+                totalVisibleLineCount--;
+            }
+
+            // 如果当前 K 线平台被隐藏 → 自动切换到第一个可见平台
+            if (source === currentSource && !visible) {
+                var nextSource = getFirstVisibleSource();
+                if (nextSource) switchKlineSource(nextSource);
+            }
+        }
+
+        function getFirstVisibleSource() {
+            var keys = Object.keys(filterChecked);
+            for (var i=0; i<keys.length; i++) {
+                if (filterChecked[keys[i]] !== false) return keys[i];
+            }
+            return null;
+        }
+
+        // ===== 渲染平台筛选面板 =====
+        function renderFilterPanel() {
+            var html = '';
+            platformInfo.forEach(function(p){
+                var checked = filterChecked[p.id] !== false ? 'checked' : '';
+                html += '<label class="filter-item">' +
+                    '<input type="checkbox" data-source="'+p.id+'" '+checked+'>' +
+                    '<span class="filter-dot" style="background:'+p.color+';"></span>' +
+                    '<span class="filter-name">'+p.name+'</span>' +
+                '</label>';
+            });
+            el.filterBody.innerHTML = html;
+
+            // 禁用复选框的标签点击透传
+            el.filterBody.querySelectorAll('input[type="checkbox"]').forEach(function(cb){
+                cb.addEventListener('change', function(){
+                    var src = cb.dataset.source;
+                    var visible = cb.checked;
+
+                        cb.checked = true;
+
+                    filterChecked[src] = visible;
+                    toggleLineVisibility(src, visible);
+
+                    // 同时更新图例样式
+                    updateLegendItem(src, visible);
+                });
+            });
+        }
+
+        function updateLegendItem(source, visible) {
+            var item = el.lineLegend.querySelector('.legend-item[data-source="'+source+'"]');
+            if (item) {
+                item.style.opacity = visible ? '1' : '0.4';
+            }
+        }
+
+        // ===== 渲染折线图 =====
+        function renderLineSeries(platformsData) {
+            console.log('[PCWORK] renderLineSeries called, lineChart=' + !!lineChart + ' platforms=' + (platformsData ? platformsData.length : 0));
+            if (!lineChart || !platformsData || platformsData.length === 0) return;
+
+            // 清除旧
+            Object.keys(lineSeriesMap).forEach(function(k){
+                try { lineChart.removeSeries(lineSeriesMap[k]); } catch(e) {}
+            });
+            lineSeriesMap = {};
+            allSeriesData = {};
+            totalVisibleLineCount = 0;
+            platformInfo.forEach(function(pi){ if (filterChecked[pi.id]) totalVisibleLineCount++; });
+
+            var legendHtml = '';
+            platformsData.forEach(function(p) {
+                var color = '#58a6ff';
+                platformInfo.forEach(function(pi){ if(pi.id === p.source) color = pi.color; });
+
+
+
+                var series = lineChart.addLineSeries({
+                    color: color,
+                    lineWidth: 2,
+                    priceFormat: {type:'price',precision:0,minMove:1},
+                    lastValueVisible: false,
+                    priceLineVisible: false,
+                    visible: filterChecked[p.source] !== false,
+                });
+
+                if (filterChecked[p.source] !== false) totalVisibleLineCount++;
+
+                var lastVal = p.series.length > 0 ? p.series[p.series.length-1].value : '--';
+                var displayVal = (typeof lastVal === 'number') ? '¥'+lastVal.toFixed(0) : '--';
+
+                var isVisible = filterChecked[p.source] !== false;
+                var opacity = isVisible ? '1' : '0.4';
+                legendHtml += '<span class="legend-item" data-source="'+p.source+'" style="cursor:pointer;display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--text-secondary);background:'+color+'22;padding:1px 6px;border-radius:8px;border:1px solid '+color+'44;opacity:'+opacity+';transition:opacity 0.2s;">' +
+                    '<span style="width:7px;height:7px;border-radius:50%;background:'+color+';flex-shrink:0;"></span>' +
+                    '<span>'+p.source_name+'</span>' +
+                    '<span style="font-weight:600;color:var(--text-primary);">'+displayVal+'</span>' +
+                '</span>';
+
+                var chartData = p.series.map(function(pt){
+                    var parts = pt.time.split('-');
+                    var d = new Date(parseInt(parts[0],10), parseInt(parts[1],10)-1, parseInt(parts[2],10));
+                    return { time: Math.floor(d.getTime()/1000), value: pt.value };
+                });
+
+                allSeriesData[p.source] = chartData;
+
+                if (filterChecked[p.source] !== false) {
+                    series.setData(chartData);
+                }
+                lineSeriesMap[p.source] = series;
+            });
+
+            el.lineLegend.innerHTML = legendHtml;
+            el.lineLegend.style.display = 'flex';
+
+            // 图例点击 = 切换 K 线平台 + 高亮
+            el.lineLegend.querySelectorAll('.legend-item').forEach(function(item){
+                item.addEventListener('click', function(e){
+                    var src = item.dataset.source;
+                    switchKlineSource(src);
+                });
+            });
+
+            if (totalVisibleLineCount === 0) { el.lineEmpty.style.display = "flex"; } else { el.lineEmpty.style.display = "none"; }
+            lineChart.timeScale().fitContent();
+        }
+
+        // ===== 渲染 K 线 =====
+        function renderCandleChart(data) {
+            console.log('[PCWORK] renderCandleChart called, candleChart=' + !!candleChart + ' candleSeries=' + !!candleSeries + ' data=' + (data ? data.length : 0));
+            if (!candleChart || !candleSeries) return;
+            el.candleLoading.classList.remove('visible');
+            el.candleEmpty.style.display = 'none';
+            el.candleError.style.display = 'none';
+
+            if (!data || data.length === 0) { el.candleEmpty.style.display = 'flex'; return; }
+            var allNull = data.every(function(d){ return d.open === null; });
+            if (allNull) { el.candleEmpty.style.display = 'flex'; return; }
+
+            var chartData = data.map(function(d){
+                var item = { time: d.time, open: d.open, high: d.high, low: d.low, close: d.close };
+                if (typeof item.time === 'string' && item.time.length === 10 && item.time[4]==='-') {
+                    var parts = item.time.split('-');
+                    var dt = new Date(parseInt(parts[0],10), parseInt(parts[1],10)-1, parseInt(parts[2],10));
+                    item.time = Math.floor(dt.getTime()/1000);
+                }
+                return item;
+            });
+
+            requestAnimationFrame(function(){
+                candleSeries.setData(chartData);
+                candleChart.timeScale().fitContent();
+            });
+        }
+
+        // ===== 产品列表 =====
+        function renderProductList() {
+            if (!products || products.length === 0) {
+                el.productList.innerHTML = '<li class="product-item" style="justify-content:center;text-align:center;color:var(--text-secondary);cursor:default;border-left:none;"><div class="product-price loading">暂无产品</div></li>';
+                return;
+            }
+
+            var html = '';
+            products.forEach(function(p){
+                var catClass = categoryClass(p.category);
+                var bp = bestPriceData.find(function(b){ return b.product_id === p.id; });
+                var priceText = bp ? '¥'+bp.price.toFixed(0) : '--';
+                html += '<li class="product-item" data-id="'+p.id+'" data-children="'+(p.children ? p.children.length : 0)+'">' +
+                    '<div class="product-item-top">' +
+                    (p.children && p.children.length > 0 ? '<span class="expand-arrow" id="arr-'+p.id+'" style="cursor:pointer;font-size:9px;color:var(--text-secondary);flex-shrink:0;">▶</span>' : '') +
+                    '<span class="product-name" title="'+escHtml(p.name)+'">'+escHtml(p.name)+'</span>' +
+                    (bp ? '<span class="product-price">'+priceText+'</span>' : '') +
+                '</div>' +
+                '<div class="product-price-info">' +
+                    '<span class="category-badge '+catClass+'">'+escHtml(p.category)+'</span>' +
+                    (bp ? '<span>'+bp.source_name+'</span>' : '') +
+                '</div></li>';
+
+                if (p.children && p.children.length > 0) {
+                    p.children.forEach(function(ch){
+                        var bp2 = bestPriceData.find(function(b){ return b.product_id === ch.id; });
+                        var p2 = bp2 ? '¥'+bp2.price.toFixed(0) : '--';
+                        html += '<li class="product-item child-item" data-id="'+ch.id+'" data-parent="'+p.id+'" style="padding-left:32px;display:none;">' +
+                            '<div class="product-item-top">' +
+                            '<span class="product-name" title="'+escHtml(ch.name)+'" style="font-size:11px;">▸ '+escHtml(ch.name)+'</span>' +
+                            (bp2 ? '<span class="product-price" style="font-size:11px;">'+p2+'</span>' : '') +
+                        '</div>' +
+                        '<div class="product-price-info">' +
+                            '<span class="category-badge '+catClass+'">'+escHtml(ch.category)+'</span>' +
+                            (bp2 ? '<span>'+bp2.source_name+'</span>' : '') +
+                        '</div></li>';
+                    });
+                }
+            });
+
+            el.productList.innerHTML = html;
+
+            // 展开/收起
+            el.productList.querySelectorAll('.expand-arrow').forEach(function(arr){
+                arr.addEventListener('click', function(e){
+                    e.stopPropagation();
+                    var pid = parseInt(arr.id.replace('arr-',''), 10);
+                    var children = el.productList.querySelectorAll('.child-item[data-parent="'+pid+'"]');
+                    var collapsed = arr.textContent === '▶';
+                    arr.textContent = collapsed ? '▼' : '▶';
+                    children.forEach(function(ch){ ch.style.display = collapsed ? '' : 'none'; });
+                });
+            });
+
+            // 产品点击
+            el.productList.addEventListener('click', function(e){
+                var li = e.target.closest('.product-item');
+                if (!li) return;
+                var id = parseInt(li.dataset.id, 10);
+                selectProduct(id, li);
+                // 移动端关闭侧栏
+                if (window.innerWidth <= 768) toggleSidebar();
+            });
+
+            var first = el.productList.querySelector('.product-item:not(.child-item)');
+            if (first) { first.classList.add('active'); selectProduct(parseInt(first.dataset.id,10), first); }
+            el.productCount.textContent = '产品: '+products.length;
+        }
+
+        function selectProduct(productId, li) {
+            $$('.product-item').forEach(function(item){ item.classList.remove('active'); });
+            if (li) li.classList.add('active');
+            currentProductId = productId;
+            var product = findProductById(productId);
+            if (product) el.chartTitle.textContent = product.name + ' (' + product.category + ')';
+            if (chartsReady) loadDataForProduct(productId);
+        }
+
+        function findProductById(id) {
+            for (var i=0;i<products.length;i++) {
+                if (products[i].id === id) return products[i];
+                if (products[i].children) {
+                    for (var j=0;j<products[i].children.length;j++) {
+                        if (products[i].children[j].id === id) return products[i].children[j];
+                    }
+                }
+            }
+            return null;
+        }
+
+        // ===== 加载产品数据 =====
+        function loadDataForProduct(productId) {
+            if (!productId) { debugLog("loadDataForProduct: productId 为空，跳过"); return; }
+            fetch('/api/platform_series?product_id='+productId+'&days=90')
+                .then(function(r){ return r.json(); })
+                .then(function(result){
+                    if (result.code === 0 && result.data && result.data.platforms) {
+                        renderLineSeries(result.data.platforms);
+                        // 默认 K 线平台
+                        var visibles = result.data.platforms.filter(function(p){ return filterChecked[p.source] !== false; });
+                        if (visibles.length > 0) {
+                            var def = currentSource;
+                            if (!def || !visibles.some(function(p){ return p.source === def; })) {
+                                var jd = visibles.find(function(p){ return p.source === 'jd'; });
+                                def = jd ? jd.source : visibles[0].source;
+                            }
+                            switchKlineSource(def);
+                        } else {
+                            el.candleEmpty.style.display = 'flex';
+                            el.currentSourceBadge.style.display = 'none';
+                            currentSource = null;
+                            if (candleSeries) candleSeries.setData([]);
+                        }
+                    }
+                })
+                .catch(function(){ showToast('平台数据加载失败','error'); });
+        }
+
+        // ===== K 线平台切换 =====
+        function switchKlineSource(source) {
+            currentSource = source;
+            var info = platformInfo.find(function(p){ return p.id === source; });
+            if (info) {
+                el.currentSourceBadge.textContent = info.name;
+                el.currentSourceBadge.style.display = 'inline';
+                el.currentSourceBadge.style.background = info.color+'33';
+                el.currentSourceBadge.style.border = '1px solid '+info.color+'44';
+            } else {
+                el.currentSourceBadge.textContent = source;
+                el.currentSourceBadge.style.display = 'inline';
+            }
+            el.sourceSelector.value = source;
+            loadCandleData(source);
+        }
+
+        function loadCandleData(source) {
+            if (!currentProductId || !chartsReady) return;
+            el.candleLoading.classList.add('visible');
+            el.candleEmpty.style.display = 'none';
+            el.candleError.style.display = 'none';
+            fetch('/api/platform_kline?product_id='+currentProductId+'&source='+source+'&type='+currentKType)
+                .then(function(r){ return r.json(); })
+                .then(function(result){
+                    el.candleLoading.classList.remove('visible');
+                    if (result.code === 0) renderCandleChart(result.data);
+                    else el.candleError.style.display = 'flex';
+                })
+                .catch(function(){ el.candleLoading.classList.remove('visible'); el.candleError.style.display = 'flex'; showToast('K线数据加载失败','error'); });
+        }
+
+        function switchKType(type) {
+            currentKType = type;
+            $$('.ktype-btn').forEach(function(btn){ btn.classList.toggle('active', btn.dataset.type === type); });
+            if (currentSource && currentProductId && chartsReady) loadCandleData(currentSource);
+        }
+
+        // ===== 加载平台信息 & 渲染筛选面板 =====
+        function loadSources() {
+            fetch('/api/sources')
+                .then(function(r){ return r.json(); })
+                .then(function(result){
+                    if (result.code === 0 && result.data) {
+                        platformInfo = result.data.filter(function(p){ return p.has_data; });
+                        // 初始化 filterChecked
+                        platformInfo.forEach(function(p){ filterChecked[p.id] = false; });
+
+                        // 下拉菜单
+                        var selHtml = '';
+                        platformInfo.forEach(function(p){ selHtml += '<option value="'+p.id+'">'+p.name+'</option>'; });
+                        el.sourceSelector.innerHTML = selHtml;
+                        el.sourceSelector.style.display = platformInfo.length > 1 ? 'inline-block' : 'none';
+                        el.sourceSelector.addEventListener('change', function(){ switchKlineSource(el.sourceSelector.value); });
+
+                        // 筛选面板
+                        renderFilterPanel();
+
+
+                        // 全选/取消全选按钮
+                        document.getElementById('selectAllBtn').addEventListener('click', function(){
+                            platformInfo.forEach(function(p){ filterChecked[p.id] = true; });
+                            if (currentProductId && chartsReady) loadDataForProduct(currentProductId);
+                            renderFilterPanel();
+                        });
+                        document.getElementById('deselectAllBtn').addEventListener('click', function(){
+                            platformInfo.forEach(function(p){ filterChecked[p.id] = false; });
+                            if (currentProductId && chartsReady) loadDataForProduct(currentProductId);
+                            renderFilterPanel();
+                            el.candleEmpty.style.display = 'flex';
+                            el.currentSourceBadge.style.display = 'none';
+                            currentSource = null;
+                            if (candleSeries) candleSeries.setData([]);
+                        });
+                        var names = platformInfo.map(function(p){ return p.name; });
+                        var display = names.slice(0,5).join(', ');
+                        if (names.length > 5) display += '...';
+                        el.platformCount.textContent = '已接入平台: '+display;
+                        el.platformCountBar.textContent = '平台: '+display;
+                    }
+                })
+                .catch(function(){});
+        }
+
+        // ===== 加载状态 =====
+        function loadStatus() {
+            fetch('/api/last_crawl')
+                .then(function(r){ return r.json(); })
+                .then(function(result){
+                    if (result.code === 0 && result.data) {
+                        var info = result.data;
+                        if (info.time) {
+                            var t = info.time; if (t.length > 16) t = t.substring(0,16).replace('T',' ');
+                            el.headerUpdate.textContent = t;
+                            el.statusText.textContent = '运行中';
+                            el.statusDot.className = 'status-dot online';
+                            el.dataSource.textContent = '来源: '+(info.source||'--');
+                        } else {
+                            el.headerUpdate.textContent = '暂无数据';
+                            el.statusText.textContent = '等待数据';
+                            el.statusDot.className = 'status-dot';
+                            el.dataSource.textContent = '来源: --';
+                        }
+                    }
+                })
+                .catch(function(){ el.statusText.textContent = '连接失败'; el.statusDot.className = 'status-dot offline'; });
+        }
+
+        function loadBestPrices() {
+            fetch('/api/best_price')
+                .then(function(r){ return r.json(); })
+                .then(function(result){
+                    if (result.code === 0) { bestPriceData = result.data || []; if (products.length > 0) { renderProductList(); debugLog("产品列表渲染完成，currentProductId=" + currentProductId); initBothCharts(); } }
+                })
+                .catch(function(){});
+        }
+
+        // ===== 辅助 =====
+        function categoryClass(cat){ var m={'显卡':'gpu','CPU':'cpu','内存':'ram','SSD':'ssd','电源':'psu'}; return m[cat]||''; }
+        function escHtml(t){ var d=document.createElement('div'); d.textContent=t; return d.innerHTML; }
+
+        // ===== 启动 =====
+        function boot() {
+            fetch('/api/products')
+                .then(function(r){ return r.json(); })
+                .then(function(result){
+                    if (result.code === 0) products = result.data || [];
+                    loadBestPrices();
+                })
+                .catch(function(){
+                    showToast('产品列表加载失败，请检查后端服务', 'error');
+                    // 即使产品加载失败，也提供一个"重试"按钮
+                    var retryBtn = document.createElement('div');
+                    retryBtn.style.cssText = 'text-align:center;padding:12px;';
+                    retryBtn.innerHTML = '<span class="product-item" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--accent-blue);font-size:12px;">🔄 重试加载产品</span>';
+                    retryBtn.onclick = function(){ location.reload(); };
+                    el.productList.appendChild(retryBtn);
+                });
+
+            loadStatus();
+            loadSources();
+
+            setInterval(loadStatus, 60000);
+            setInterval(loadSources, 300000);
+
+            el.ktypeButtons.addEventListener('click', function(e){
+                var btn = e.target.closest('.ktype-btn');
+                if (!btn) return;
+                switchKType(btn.dataset.type);
+            });
+
+            // 筛选面板折叠
+            el.filterHeader.addEventListener('click', function(){
+                el.filterHeader.classList.toggle('collapsed');
+                el.filterBody.classList.toggle('collapsed');
+            });
+
+            // 移动端汉堡菜单
+            el.hamburgerBtn.addEventListener('click', toggleSidebar);
+            el.sidebarOverlay.addEventListener('click', toggleSidebar);
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+        else boot();
+
+        // LightweightCharts 库加载检查：在 boot() 中的产品加载完成后显式调用
+        // 同时设置一个延迟后备，以防 boot() 先于库加载完成
+        // LightweightCharts 库后备检查：只有在库就绪、产品已选中、图表尚未初始化时才执行
+        var _lwCheck = setInterval(function(){
+            if (window.LightweightCharts && currentProductId && !chartsReady) {
+                clearInterval(_lwCheck);
+                debugLog('后备初始化：库已就绪且产品已选中');
+                initBothCharts();
+            }
+            // 如果 boot() 正常完成，chartsReady 已为 true，此 interval 什么也不做
+            if (chartsReady) clearInterval(_lwCheck);
+        }, 200);
+
+
+        window.__PCWORK = { refreshData: function(){ if(currentProductId&&chartsReady) loadDataForProduct(currentProductId); loadStatus(); } };
+
+    })();
+
+    // 调试面板切换（全局可见）
+    function __toggleDebug() {
+        var panel = document.getElementById('debugPanel');
+        if (panel) {
+            var show = panel.style.display !== 'block';
+            panel.style.display = show ? 'block' : 'none';
+            window.dispatchEvent(new Event('resize'));
+        }
+    }
+    </script>
+</body>
+</html>
