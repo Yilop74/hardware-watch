@@ -373,19 +373,28 @@
             });
             el.filterBody.innerHTML = html;
 
-            // 禁用复选框的标签点击透传
+            // 平台复选框点击事件
             el.filterBody.querySelectorAll('input[type="checkbox"]').forEach(function(cb){
                 cb.addEventListener('change', function(){
                     var src = cb.dataset.source;
                     var visible = cb.checked;
 
-                        cb.checked = true;
-
                     filterChecked[src] = visible;
+                    if (visible) {
+                        // 首次勾选：如果折线 series 还没建好，重新加载数据
+                        if (!lineSeriesMap[src] && currentProductId) {
+                            loadPlatformSeries(currentProductId);
+                            return;
+                        }
+                    }
                     toggleLineVisibility(src, visible);
 
                     // 同时更新图例样式
                     updateLegendItem(src, visible);
+
+                    // 折线空状态提示
+                    var anyChecked = Object.values(filterChecked).some(function(v){ return v; });
+                    el.lineEmpty.style.display = anyChecked ? 'none' : 'flex';
                 });
             });
         }
@@ -399,6 +408,7 @@
 
         // ===== 渲染折线图 =====
         function renderLineSeries(platformsData) {
+            try {
             console.log('[PCWORK] renderLineSeries called, lineChart=' + !!lineChart + ' platforms=' + (platformsData ? platformsData.length : 0));
             if (!lineChart || !platformsData || platformsData.length === 0) return;
 
@@ -413,19 +423,22 @@
 
             var legendHtml = '';
             platformsData.forEach(function(p) {
+                // 跳过无数据的平台
+                if (!p.series || p.series.length === 0) return;
                 var color = '#58a6ff';
                 platformInfo.forEach(function(pi){ if(pi.id === p.source) color = pi.color; });
 
-
-
-                var series = lineChart.addLineSeries({
-                    color: color,
-                    lineWidth: 2,
-                    priceFormat: {type:'price',precision:0,minMove:1},
-                    lastValueVisible: false,
-                    priceLineVisible: false,
-                    visible: filterChecked[p.source] !== false,
-                });
+                var series;
+                try {
+                    series = lineChart.addLineSeries({
+                        color: color,
+                        lineWidth: 2,
+                        priceFormat: {type:'price',precision:0,minMove:1},
+                        lastValueVisible: false,
+                        priceLineVisible: false,
+                        visible: filterChecked[p.source] !== false,
+                    });
+                } catch(e) { debugError('addLineSeries error for ' + p.source, e); return; }
 
                 if (filterChecked[p.source] !== false) totalVisibleLineCount++;
 
@@ -440,6 +453,7 @@
                     '<span style="font-weight:600;color:var(--text-primary);">'+displayVal+'</span>' +
                 '</span>';
 
+                try {
                 var chartData = p.series.map(function(pt){
                     var parts = pt.time.split('-');
                     var d = new Date(parseInt(parts[0],10), parseInt(parts[1],10)-1, parseInt(parts[2],10));
@@ -451,26 +465,30 @@
                 if (filterChecked[p.source] !== false) {
                     series.setData(chartData);
                 }
+                } catch(e) { debugError('setData error for ' + p.source, e); }
                 lineSeriesMap[p.source] = series;
             });
 
             el.lineLegend.innerHTML = legendHtml;
-            el.lineLegend.style.display = 'flex';
+            el.lineLegend.style.display = platformInfo.length > 0 ? 'flex' : 'none';
 
             // 图例点击 = 切换 K 线平台 + 高亮
             el.lineLegend.querySelectorAll('.legend-item').forEach(function(item){
                 item.addEventListener('click', function(e){
                     var src = item.dataset.source;
-                    switchKlineSource(src);
+                    if (src) switchKlineSource(src);
                 });
             });
 
-            if (totalVisibleLineCount === 0) { el.lineEmpty.style.display = "flex"; } else { el.lineEmpty.style.display = "none"; }
+            var anyChecked = Object.values(filterChecked).some(function(v){ return v; });
+            el.lineEmpty.style.display = anyChecked ? 'none' : 'flex';
             lineChart.timeScale().fitContent();
+            } catch(e) { debugError('renderLineSeries error', e); }
         }
 
         // ===== 渲染 K 线 =====
         function renderCandleChart(data) {
+            try {
             console.log('[PCWORK] renderCandleChart called, candleChart=' + !!candleChart + ' candleSeries=' + !!candleSeries + ' data=' + (data ? data.length : 0));
             if (!candleChart || !candleSeries) return;
             el.candleLoading.classList.remove('visible');
@@ -492,9 +510,12 @@
             });
 
             requestAnimationFrame(function(){
-                candleSeries.setData(chartData);
-                candleChart.timeScale().fitContent();
+                try {
+                    candleSeries.setData(chartData);
+                    candleChart.timeScale().fitContent();
+                } catch(e) { debugError('setData candle error', e); }
             });
+            } catch(e) { debugError('renderCandleChart error', e); }
         }
 
         // ===== 产品列表 =====
@@ -587,32 +608,46 @@
             return null;
         }
 
-        // ===== 加载产品数据 =====
+        // ===== 加载平台折线数据 =====
+        function loadPlatformSeries(productId) {
+            if (!productId || !lineChart) return;
+            debugLog('loadPlatformSeries: product_id=' + productId);
+            try {
+                fetch('/api/platform_series?product_id='+productId+'&days=90')
+                    .then(function(r){ return r.json(); })
+                    .then(function(result){
+                        try {
+                            if (result.code === 0 && result.data && result.data.platforms) {
+                                renderLineSeries(result.data.platforms);
+                                // 有勾选平台时才加载 K 线
+                                var visibles = result.data.platforms.filter(function(p){ return filterChecked[p.source] !== false; });
+                                if (visibles.length > 0) {
+                                    var def = currentSource;
+                                    if (!def || !visibles.some(function(p){ return p.source === def; })) {
+                                        var jd = visibles.find(function(p){ return p.source === 'jd'; });
+                                        def = jd ? jd.source : visibles[0].source;
+                                    }
+                                    switchKlineSource(def);
+                                } else {
+                                    el.candleEmpty.style.display = 'flex';
+                                    el.currentSourceBadge.style.display = 'none';
+                                    currentSource = null;
+                                    try { if (candleSeries) candleSeries.setData([]); } catch(e) {}
+                                }
+                                // 更新空状态提示
+                                var anyChecked = Object.values(filterChecked).some(function(v){ return v; });
+                                el.lineEmpty.style.display = anyChecked ? 'none' : 'flex';
+                            }
+                        } catch(e) { debugError('renderLineSeries error', e); showToast('数据渲染失败','error'); }
+                    })
+                    .catch(function(e){ debugError('loadPlatformSeries fetch error', e); showToast('平台数据加载失败','error'); });
+            } catch(e) { debugError('loadPlatformSeries outer error', e); }
+        }
+
+        // ===== 加载产品数据（K线用，也调折线数据） =====
         function loadDataForProduct(productId) {
             if (!productId) { debugLog("loadDataForProduct: productId 为空，跳过"); return; }
-            fetch('/api/platform_series?product_id='+productId+'&days=90')
-                .then(function(r){ return r.json(); })
-                .then(function(result){
-                    if (result.code === 0 && result.data && result.data.platforms) {
-                        renderLineSeries(result.data.platforms);
-                        // 默认 K 线平台
-                        var visibles = result.data.platforms.filter(function(p){ return filterChecked[p.source] !== false; });
-                        if (visibles.length > 0) {
-                            var def = currentSource;
-                            if (!def || !visibles.some(function(p){ return p.source === def; })) {
-                                var jd = visibles.find(function(p){ return p.source === 'jd'; });
-                                def = jd ? jd.source : visibles[0].source;
-                            }
-                            switchKlineSource(def);
-                        } else {
-                            el.candleEmpty.style.display = 'flex';
-                            el.currentSourceBadge.style.display = 'none';
-                            currentSource = null;
-                            if (candleSeries) candleSeries.setData([]);
-                        }
-                    }
-                })
-                .catch(function(){ showToast('平台数据加载失败','error'); });
+            loadPlatformSeries(productId);
         }
 
         // ===== K 线平台切换 =====
@@ -634,17 +669,21 @@
 
         function loadCandleData(source) {
             if (!currentProductId || !chartsReady) return;
+            try {
             el.candleLoading.classList.add('visible');
             el.candleEmpty.style.display = 'none';
             el.candleError.style.display = 'none';
             fetch('/api/platform_kline?product_id='+currentProductId+'&source='+source+'&type='+currentKType)
                 .then(function(r){ return r.json(); })
                 .then(function(result){
+                    try {
                     el.candleLoading.classList.remove('visible');
-                    if (result.code === 0) renderCandleChart(result.data);
+                    if (result.code === 0 && result.data) renderCandleChart(result.data);
                     else el.candleError.style.display = 'flex';
+                    } catch(e) { debugError('loadCandleData render error', e); el.candleError.style.display = 'flex'; }
                 })
-                .catch(function(){ el.candleLoading.classList.remove('visible'); el.candleError.style.display = 'flex'; showToast('K线数据加载失败','error'); });
+                .catch(function(e){ debugError('loadCandleData fetch error', e); el.candleLoading.classList.remove('visible'); el.candleError.style.display = 'flex'; showToast('K线数据加载失败','error'); });
+            } catch(e) { debugError('loadCandleData outer error', e); }
         }
 
         function switchKType(type) {
