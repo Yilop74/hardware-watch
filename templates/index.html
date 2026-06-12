@@ -211,6 +211,7 @@
         let filterChecked = {};       // {source: true/false}
         let chartsReady = false;
         let bestPriceData = [];
+        let totalVisibleLineCount = 0;
         
 
         const $ = (s) => document.querySelector(s);
@@ -381,10 +382,10 @@
 
                     filterChecked[src] = visible;
                     if (visible) {
-                        // 首次勾选：如果折线 series 还没建好，重新加载数据
-                        if (!lineSeriesMap[src] && currentProductId) {
+                        // 首次勾选：如果折线 series 还没建好或已清空，重新加载数据
+                        if (!lineSeriesMap[src] && currentProductId && chartsReady) {
                             loadPlatformSeries(currentProductId);
-                            return;
+                            // 不 return — 让 toggleLineVisibility 处理图例可见性
                         }
                     }
                     toggleLineVisibility(src, visible);
@@ -609,13 +610,17 @@
         }
 
         // ===== 加载平台折线数据 =====
+        var _loadingPlatformSeries = false;  // 防止并发/重复加载
         function loadPlatformSeries(productId) {
             if (!productId || !lineChart) return;
+            if (_loadingPlatformSeries) { debugLog('loadPlatformSeries: 已在加载中，跳过'); return; }
+            _loadingPlatformSeries = true;
             debugLog('loadPlatformSeries: product_id=' + productId);
             try {
                 fetch('/api/platform_series?product_id='+productId+'&days=90')
                     .then(function(r){ return r.json(); })
                     .then(function(result){
+                        _loadingPlatformSeries = false;
                         try {
                             if (result.code === 0 && result.data && result.data.platforms) {
                                 renderLineSeries(result.data.platforms);
@@ -640,8 +645,8 @@
                             }
                         } catch(e) { debugError('renderLineSeries error', e); showToast('数据渲染失败','error'); }
                     })
-                    .catch(function(e){ debugError('loadPlatformSeries fetch error', e); showToast('平台数据加载失败','error'); });
-            } catch(e) { debugError('loadPlatformSeries outer error', e); }
+                    .catch(function(e){ _loadingPlatformSeries = false; debugError('loadPlatformSeries fetch error', e); showToast('平台数据加载失败','error'); });
+            } catch(e) { _loadingPlatformSeries = false; debugError('loadPlatformSeries outer error', e); }
         }
 
         // ===== 加载产品数据（K线用，也调折线数据） =====
