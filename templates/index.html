@@ -298,7 +298,8 @@
                 timeScale: { borderColor:'#E7E5E4', tickMarkFormatter:function(t){ var d=new Date(t*1000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); } },
                 rightPriceScale: { borderColor:'#E7E5E4', scaleMargins:{top:0.06,bottom:0.06} },
                 crosshair: { mode:LightweightCharts.CrosshairMode.Normal },
-                handleScroll: {vertTouchDrag:false}, handleScale:{axisPressedMouse:{time:true,price:true}},
+                handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true },
+                handleScale: { axisPressedMouseMove: { time: true, price: false }, mouseWheel: true, pinch: true },
             });
 
             var cRect = $('#candleChartContainer').getBoundingClientRect();
@@ -322,6 +323,44 @@
             debugLog('两个图表对象创建成功');
 
             // 图表就绪后加载数据（currentProductId 应由 boot() 先设置好）
+
+            // 预创建所有平台的 LineSeries（解决 toggle 时 series 未创建的问题）
+            try {
+                if (window.__PLATFORM_IDS) {
+                    window.__PLATFORM_IDS.forEach(function(src){
+                        if (!lineSeriesMap[src]) {
+                            var ser = lineChart.addLineSeries({
+                                color: '#58a6ff',
+                                lineWidth: 2,
+                                priceFormat: {type:'price',precision:0,minMove:1},
+                                lastValueVisible: false,
+                                priceLineVisible: false,
+                                visible: false,
+                            });
+                            lineSeriesMap[src] = ser;
+                            debugLog('[diagnose] 预创建 LineSeries for ' + src);
+                        }
+                    });
+                } else {
+                    // 预先以通用方式创建一批 series（最多 20 个），后续 renderLineSeries 会复用/替换
+                    var commonColors = ['#58a6ff','#3fb950','#d29922','#f85149','#bc8cff','#79c0ff','#7ee787','#e3b341','#ff7b72','#ffa657','#a5d6ff','#79ffe1','#c9d1d9','#8b949e','#ffc107','#00bcd4','#e91e63','#9c27b0','#ff5722','#795548'];
+                    for (var i = 0; i < 20; i++) {
+                        var ser = lineChart.addLineSeries({
+                            color: commonColors[i % commonColors.length],
+                            lineWidth: 2,
+                            priceFormat: {type:'price',precision:0,minMove:1},
+                            lastValueVisible: false,
+                            priceLineVisible: false,
+                            visible: false,
+                        });
+                        lineSeriesMap['__prealloc_' + i] = ser;
+                    }
+                    debugLog('[diagnose] 预创建 20 个占位 LineSeries');
+                }
+            } catch(e) {
+                debugError('预创建 LineSeries 失败', e);
+            }
+
             if (currentProductId) loadDataForProduct(currentProductId);
 
             var rt;
@@ -341,21 +380,36 @@
 
         // ===== 折线图可见性切换 =====
         function toggleLineVisibility(source, visible) {
+            debugLog('[diagnose] toggleLineVisibility called source=' + source + ' visible=' + visible + ' allSeriesData keys=' + Object.keys(allSeriesData).length);
             var ser = lineSeriesMap[source];
-            if (!ser) return;
+            if (!ser) { debugLog('[diagnose] toggleLineVisibility: series 不存在 for ' + source); return; }
 
             if (visible) {
-                // 恢复数据
                 var data = allSeriesData[source];
+                debugLog('[diagnose] toggleLineVisibility show ' + source + ' data.length=' + (data ? data.length : 0));
                 if (data && data.length > 0) {
-                    ser.setData(data);
+                    try {
+                        ser.setData(data);
+                        debugLog('[diagnose] toggleLineVisibility setData 成功 for ' + source);
+                    } catch(e) {
+                        debugError('toggleLineVisibility setData 失败 for ' + source, e);
+                    }
+                    ser.applyOptions({ visible: true });
+                } else {
+                    // 数据尚未就绪（renderLineSeries 的 fetch 还没完成），先设为可见
+                    // 等 renderLineSeries 完成后会遍历 filterChecked 自动推数据
+                    debugLog('[diagnose] toggleLineVisibility: ' + source + ' 数据未就绪，先设可见等待推数据');
+                    ser.applyOptions({ visible: true });
                 }
-                ser.applyOptions({ visible: true });
-                totalVisibleLineCount++;
             } else {
+                debugLog('[diagnose] toggleLineVisibility hide ' + source);
                 ser.applyOptions({ visible: false });
-                totalVisibleLineCount--;
             }
+
+            // 同步更新 lineEmpty 占位提示
+            var anyVisible = false;
+            Object.keys(filterChecked).forEach(function(k) { if (filterChecked[k] !== false) anyVisible = true; });
+            el.lineEmpty.style.display = anyVisible ? 'none' : 'flex';
 
             // 如果当前 K 线平台被隐藏 → 自动切换到第一个可见平台
             if (source === currentSource && !visible) {
@@ -385,13 +439,18 @@
             });
             el.filterBody.innerHTML = html;
 
-            // 禁用复选框的标签点击透传
+            // 复选框事件触发折线图可见性切换
             el.filterBody.querySelectorAll('input[type="checkbox"]').forEach(function(cb){
                 cb.addEventListener('change', function(){
                     var src = cb.dataset.source;
                     var visible = cb.checked;
-
-                        cb.checked = true;
+                    // 统计当前勾选数
+                    var checkedCount = 0;
+                    var checkedNames = [];
+                    el.filterBody.querySelectorAll('input[type="checkbox"]').forEach(function(c){
+                        if (c.checked) { checkedCount++; checkedNames.push(c.dataset.source); }
+                    });
+                    debugLog('[diagnose] 平台勾选变更: ' + src + ' -> ' + (visible ? '勾选' : '取消') + ' 当前共勾选 ' + checkedCount + ' 个: ' + checkedNames.join(','));
 
                     filterChecked[src] = visible;
                     toggleLineVisibility(src, visible);
@@ -411,35 +470,50 @@
 
         // ===== 渲染折线图 =====
         function renderLineSeries(platformsData) {
-            console.log('[PCWORK] renderLineSeries called, lineChart=' + !!lineChart + ' platforms=' + (platformsData ? platformsData.length : 0));
+            console.log('[PCWORK] renderLineSeries 被调用, 数据条数:', platformsData ? platformsData.length : 0);
+            debugLog('[diagnose] renderLineSeries 被调用, lineChart=' + !!lineChart + ' platforms=' + (platformsData ? platformsData.length : 0));
             if (!lineChart || !platformsData || platformsData.length === 0) return;
 
-            // 清除旧
-            Object.keys(lineSeriesMap).forEach(function(k){
-                try { lineChart.removeSeries(lineSeriesMap[k]); } catch(e) {}
-            });
-            lineSeriesMap = {};
-            allSeriesData = {};
-            totalVisibleLineCount = 0;
-            platformInfo.forEach(function(pi){ if (filterChecked[pi.id]) totalVisibleLineCount++; });
+            // 不删除旧 series，复用已存在的（包括 initBothCharts 预创建的）
+            var newSeriesMap = {};
+            var seriesColors = {};
+            // 先构建完整的数据对象，再一次性赋值到全局，避免遍历过程中被读取到半空状态
+            var newData = {};
+            var newTotalVisible = 0;
+            platformInfo.forEach(function(pi){ if (filterChecked[pi.id]) newTotalVisible++; });
 
             var legendHtml = '';
             platformsData.forEach(function(p) {
                 var color = '#58a6ff';
                 platformInfo.forEach(function(pi){ if(pi.id === p.source) color = pi.color; });
+                seriesColors[p.source] = color;
 
-
-
-                var series = lineChart.addLineSeries({
-                    color: color,
-                    lineWidth: 2,
-                    priceFormat: {type:'price',precision:0,minMove:1},
-                    lastValueVisible: false,
-                    priceLineVisible: false,
-                    visible: filterChecked[p.source] !== false,
-                });
-
-                if (filterChecked[p.source] !== false) totalVisibleLineCount++;
+                // 复用已存在的 series，或创建新的
+                var series = lineSeriesMap[p.source];
+                if (!series) {
+                    // 尝试从预创建的占位中取一个
+                    var preallocKeys = Object.keys(lineSeriesMap).filter(function(k){ return k.indexOf('__prealloc_') === 0; });
+                    if (preallocKeys.length > 0) {
+                        var reuseKey = preallocKeys[0];
+                        series = lineSeriesMap[reuseKey];
+                        delete lineSeriesMap[reuseKey];
+                        debugLog('[diagnose] 复用预创建 series ' + reuseKey + ' 给 ' + p.source);
+                    } else {
+                        series = lineChart.addLineSeries({
+                            color: color,
+                            lineWidth: 2,
+                            priceFormat: {type:'price',precision:0,minMove:1},
+                            lastValueVisible: false,
+                            priceLineVisible: false,
+                            visible: false,
+                        });
+                        debugLog('[diagnose] 新建 LineSeries for ' + p.source);
+                    }
+                }
+                series.applyOptions({ color: color });
+                newSeriesMap[p.source] = series;
+                // 立即同步到 lineSeriesMap，让 toggleLineVisibility 能立刻找到
+                lineSeriesMap[p.source] = series;
 
                 var lastVal = p.series.length > 0 ? p.series[p.series.length-1].value : '--';
                 var displayVal = (typeof lastVal === 'number') ? '¥'+lastVal.toFixed(0) : '--';
@@ -458,13 +532,40 @@
                     return { time: Math.floor(d.getTime()/1000), value: pt.value };
                 });
 
-                allSeriesData[p.source] = chartData;
-
-                if (filterChecked[p.source] !== false) {
-                    try { series.setData(chartData); } catch(e) { console.error('Line setData error for '+p.source+':', e); }
-                }
-                lineSeriesMap[p.source] = series;
+                newData[p.source] = chartData;
+                debugLog('[diagnose] 平台 ' + p.source + ' chartData.length=' + chartData.length + ' 样例_time0=' + (chartData[0] ? JSON.stringify(chartData[0].time) : '空'));
             });
+
+            // 一次性赋值全局变量
+            allSeriesData = newData;
+            totalVisibleLineCount = newTotalVisible;
+            debugLog('[diagnose] allSeriesData 已赋值, keys=' + Object.keys(allSeriesData).length + ': ' + Object.keys(allSeriesData).join(','));
+
+            // 现在对 filterChecked 中标记为可见的平台执行 setData
+            Object.keys(filterChecked).forEach(function(src) {
+                if (filterChecked[src] !== false && allSeriesData[src] && allSeriesData[src].length > 0) {
+                    var ser = newSeriesMap[src];
+                    if (ser) {
+                        try {
+                            ser.setData(allSeriesData[src]);
+                            ser.applyOptions({ visible: true });
+                            debugLog('[diagnose] renderLineSeries setData 成功 for ' + src + ' 首条: time=' + allSeriesData[src][0].time + ' value=' + allSeriesData[src][0].value);
+                        } catch(e) {
+                            debugError('折线图 setData 失败 for ' + src, e);
+                            console.error('Line setData error for '+src+':', e);
+                        }
+                    }
+                }
+            });
+
+            // 清理旧的未复用的 series（预创建中多余的）
+            Object.keys(lineSeriesMap).forEach(function(k){
+                if (!newSeriesMap[k]) {
+                    try { lineChart.removeSeries(lineSeriesMap[k]); } catch(e) {}
+                    debugLog('[diagnose] 清理未复用 series: ' + k);
+                }
+            });
+            lineSeriesMap = newSeriesMap;
 
             el.lineLegend.innerHTML = legendHtml;
             el.lineLegend.style.display = 'flex';
@@ -477,8 +578,9 @@
                 });
             });
 
-            if (totalVisibleLineCount === 0) { el.lineEmpty.style.display = "flex"; } else { el.lineEmpty.style.display = "none"; }
-            lineChart.timeScale().fitContent();
+            if (totalVisibleLineCount === 0) { el.lineEmpty.style.display = "flex"; debugLog('[diagnose] 折线图可见数为0，显示空状态'); } else { el.lineEmpty.style.display = "none"; }
+            try { lineChart.timeScale().fitContent(); debugLog('[diagnose] fitContent 调用成功'); } catch(e) { debugError('fitContent 失败', e); }
+            debugLog('[diagnose] renderLineSeries 完成，lineSeriesMap keys=' + Object.keys(lineSeriesMap).length);
         }
 
         // ===== 渲染 K 线 =====
@@ -608,10 +710,19 @@
         // ===== 加载产品数据 =====
         function loadDataForProduct(productId) {
             if (!productId) { debugLog("loadDataForProduct: productId 为空，跳过"); return; }
+            debugLog('[diagnose] loadDataForProduct productId=' + productId);
             fetch('/api/platform_series?product_id='+productId+'&days=90')
                 .then(function(r){ return r.json(); })
                 .then(function(result){
+                    debugLog('[diagnose] platform_series 返回 code=' + result.code + ' has_data=' + !!(result.data && result.data.platforms));
                     if (result.code === 0 && result.data && result.data.platforms) {
+                        var plats = result.data.platforms;
+                        debugLog('[diagnose] 平台数=' + plats.length);
+                        if (plats.length > 0 && plats[0].series.length > 0) {
+                            debugLog('[diagnose] 第一个平台=' + plats[0].source + ' series数=' + plats[0].series.length);
+                            debugLog('[diagnose] 首条样例: ' + JSON.stringify(plats[0].series[0]));
+                            debugLog('[diagnose] 末条样例: ' + JSON.stringify(plats[0].series[plats[0].series.length-1]));
+                        }
                         renderLineSeries(result.data.platforms);
                         // 默认 K 线平台
                         var visibles = result.data.platforms.filter(function(p){ return filterChecked[p.source] !== false; });
@@ -678,8 +789,12 @@
                 .then(function(result){
                     if (result.code === 0 && result.data) {
                         platformInfo = result.data.filter(function(p){ return p.has_data; });
-                        // 初始化 filterChecked
+                        // 注册平台 ID 列表到全局，供 initBothCharts 预创建 series
+                        window.__PLATFORM_IDS = platformInfo.map(function(p){ return p.id; });
+                        debugLog('[diagnose] 注册平台 ID 到 __PLATFORM_IDS: ' + window.__PLATFORM_IDS.join(','));
+                        // 初始化 filterChecked 全部为 false（全不选，用户手动勾选）
                         platformInfo.forEach(function(p){ filterChecked[p.id] = false; });
+                        debugLog('[diagnose] filterChecked 初始化为全部 false (全不选)');
 
                         // 下拉菜单
                         var selHtml = '';
@@ -868,6 +983,9 @@
 
 
         window.__PCWORK = { refreshData: function(){ if(currentProductId&&chartsReady) loadDataForProduct(currentProductId); loadStatus(); } };
+
+        console.log('折线图修复脚本已加载');
+        debugLog('[diagnose] 折线图修复脚本已加载');
 
     })();
 
