@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" id="htmlTag">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>装机配件价格看板</title>
+    <title data-lang="page.title">装机配件价格看板</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -13,22 +13,25 @@
 
     <div class="app-container">
 
-        <!-- 顶部导航（含汉堡菜单） -->
+        <!-- 顶部导航（含汉堡菜单 + 语言切换） -->
         <header class="header">
             <div class="header-title">
-                <button class="hamburger" id="hamburgerBtn" aria-label="Toggle sidebar">☰</button>
+                <button class="hamburger" id="hamburgerBtn" data-lang="header.hamburger" aria-label="Toggle sidebar">☰</button>
                 <span class="icon">💻</span>
-                <h1>装机配件价格看板</h1>
+                <h1 data-lang="header.title">装机配件价格看板</h1>
             </div>
-            <div class="header-last-update" id="headerUpdate">
-                <span class="label">最后更新:</span>
-                <span id="headerUpdateTime">--</span>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <div class="header-last-update" id="headerUpdate">
+                    <span data-lang="header.lastUpdate">最后更新:</span>
+                    <span id="headerUpdateTime">--</span>
+                </div>
+                <button id="langToggle" data-lang="lang.switch">🌐 EN</button>
             </div>
         </header>
 
         <!-- 副标题 -->
         <div class="subtitle-bar">
-            <span>价格基于多平台最低价汇总，周/月/季K展示 OHLC</span>
+        <span data-lang="subtitle">价格基于多平台最低价汇总，周/月/季K展示 OHLC</span>
             <span id="platformCount"></span>
         </div>
 
@@ -40,23 +43,23 @@
                 <div class="sidebar-scroll">
 
                     <!-- 产品列表 -->
-                    <div class="sidebar-header">📦 监控产品</div>
+                    <div class="sidebar-header" data-lang="sidebar.products">📦 监控产品</div>
                     <ul class="product-list" id="productList">
                         <li class="product-item" style="justify-content:center;text-align:center;color:var(--text-secondary);cursor:default;border-left:none;">
-                            <div class="product-price loading">加载中...</div>
+                            <div class="product-price loading" data-lang="loading">加载中...</div>
                         </li>
                     </ul>
 
                     <!-- 分隔线 + 平台筛选面板 -->
                     <div class="filter-panel">
                         <div class="filter-header" id="filterHeader">
-                            <span>📡 平台筛选</span>
+                            <span data-lang="sidebar.filter">📡 平台筛选</span>
                             <span class="filter-arrow" id="filterArrow">▼</span>
                         </div>
                         <div class="filter-body" id="filterBody">
                             <div style="padding:4px 16px 2px;display:flex;gap:8px;">
-                                <span id="selectAllBtn" style="cursor:pointer;font-size:10px;color:var(--accent-blue);">全选</span>
-                                <span id="deselectAllBtn" style="cursor:pointer;font-size:10px;color:var(--text-muted);">取消全选</span>
+                                <span id="selectAllBtn" style="cursor:pointer;font-size:10px;color:var(--accent-blue);" data-lang="sidebar.selectAll">全选</span>
+                                <span id="deselectAllBtn" style="cursor:pointer;font-size:10px;color:var(--text-muted);" data-lang="sidebar.deselectAll">取消全选</span>
                             </div>
                         </div>
                     </div>
@@ -69,14 +72,14 @@
 
                 <!-- 悬浮工具栏（产品名 + 当前平台 + K线周期 + 平台切换） -->
                 <div class="chart-overlay-toolbar" id="chartOverlay">
-                    <div class="chart-title" id="chartTitle">请选择一个产品</div>
+                    <div class="chart-title" id="chartTitle" data-lang="chart.selectProduct">请选择一个产品</div>
                     <div style="display:flex;align-items:center;gap:6px;">
                         <span id="currentSourceBadge" style="display:none;font-size:11px;color:var(--text-secondary);background:var(--bg-tertiary);padding:2px 8px;border-radius:10px;"></span>
                         <select id="sourceSelector" style="display:none;background:var(--bg-primary);color:var(--text-primary);border:1px solid var(--border);border-radius:4px;padding:2px 6px;font-size:11px;"></select>
                         <div class="ktype-buttons" id="ktypeButtons" style="background:var(--bg-primary);">
-                            <button class="ktype-btn" data-type="weekly">周K</button>
-                            <button class="ktype-btn active" data-type="monthly">月K</button>
-                            <button class="ktype-btn" data-type="quarterly">季K</button>
+                            <button class="ktype-btn" data-type="weekly" data-lang="ktype.weekly">周K</button>
+                            <button class="ktype-btn active" data-type="monthly" data-lang="ktype.monthly">月K</button>
+                            <button class="ktype-btn" data-type="quarterly" data-lang="ktype.quarterly">季K</button>
                         </div>
                     </div>
                 </div>
@@ -86,7 +89,7 @@
                     <div class="skeleton-chart" id="lineSkeleton"><div class="skeleton-bars"><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div></div><div class="skeleton-text"></div></div>
                     <!-- 图例 -->
                     <div class="chart-legend" id="lineLegend" style="position:absolute;top:6px;right:10px;z-index:6;display:none;gap:4px;flex-wrap:wrap;pointer-events:auto;"></div>
-                    <div class="state-message" id="lineEmpty" style="display:flex;"><div class="msg-icon">📈</div><div class="msg-text">请勾选平台以查看价格走势</div></div>
+                    <div class="state-message" id="lineEmpty" style="display:flex;"><div class="msg-icon">📈</div><div class="msg-text" data-lang="line.empty">请勾选平台以查看价格走势</div></div>
                     <div id="lineChart" style="width:100%;height:100%;"></div>
                 </div>
 
@@ -94,8 +97,8 @@
                 <div class="chart-sub-container" id="candleChartContainer" style="flex:2;min-height:180px;">
                     <div class="skeleton-chart" id="candleSkeleton"><div class="skeleton-bars"><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div><div class="skeleton-bar"></div></div><div class="skeleton-text"></div></div>
                     <div class="loading-overlay" id="candleLoading"><div class="spinner"></div></div>
-                    <div class="state-message" id="candleEmpty" style="display:none;"><div class="msg-icon">📊</div><div class="msg-text">请选择平台查看 K 线</div></div>
-                    <div class="state-message" id="candleError" style="display:none;"><div class="msg-icon">⚠️</div><div class="msg-text">K线加载失败</div></div>
+                    <div class="state-message" id="candleEmpty" style="display:none;"><div class="msg-icon">📊</div><div class="msg-text" data-lang="candle.empty">请选择平台查看 K 线</div></div>
+                    <div class="state-message" id="candleError" style="display:none;"><div class="msg-icon">⚠️</div><div class="msg-text" data-lang="candle.error">K线加载失败</div></div>
                     <div id="candleChart" style="width:100%;height:100%;"></div>
                 </div>
 
@@ -105,13 +108,13 @@
         <!-- 底部状态栏 -->
         <footer class="status-bar">
             <div class="status-left">
-                <div class="status-item"><span class="status-dot" id="statusDot"></span><span id="statusText">正在连接...</span></div>
-                <div class="status-item"><span id="productCount">产品: 0</span></div>
-                <div class="status-item"><span id="platformCountBar">平台: --</span></div>
+                <div class="status-item"><span class="status-dot" id="statusDot"></span><span id="statusText" data-lang="status.connecting">正在连接...</span></div>
+                <div class="status-item"><span id="productCount" data-lang="status.products">产品: 0</span></div>
+                <div class="status-item"><span id="platformCountBar" data-lang="status.platforms">平台: --</span></div>
             </div>
             <div class="status-right">
-                <div class="status-item"><span id="dataSource">来源: --</span></div>
-                <div class="status-item"><span id="debugToggle" style="cursor:pointer;color:var(--text-muted);font-size:12px;" onclick="__toggleDebug()">🛠️ 调试</span></div>
+                <div class="status-item"><span id="dataSource" data-lang="status.source">来源: --</span></div>
+                <div class="status-item"><span id="debugToggle" style="cursor:pointer;color:var(--text-muted);font-size:12px;" onclick="__toggleDebug()" data-lang="status.debug">🛠️ 调试</span></div>
             </div>
         </footer>
     </div>
@@ -121,17 +124,21 @@
     <!-- 调试面板（默认隐藏） -->
     <div id="debugPanel" style="display:none;position:fixed;bottom:0;left:0;right:0;height:200px;background:#1a0000;color:#00ff41;font-family:monospace;font-size:12px;padding:8px;overflow-y:auto;z-index:9999;border-top:2px solid #ff0000;white-space:pre-wrap;line-height:1.4;">
       <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
-        <span style="color:#ff4444;font-weight:bold;">⚠️ 调试面板 (错误日志)</span>
+        <span style="color:#ff4444;font-weight:bold;" data-lang="debug.title">⚠️ 调试面板 (错误日志)</span>
         <span id="debugStatus" style="color:#888;"></span>
       </div>
       <div id="debugLog"></div>
     </div>
 
+    <script src="/static/lang.js"></script>
     <script defer src="/static/lightweight-charts.standalone.production.js"></script>
 
     <script>
     (function() {
         'use strict';
+
+        // t() 的本地别名，避免被局部变量名 't' 遮蔽（如 loadStatus 中使用了 't' 作为时间字符串）
+        var __t = typeof t === 'function' ? t : function(k){ return k; };
 
         // ===== 调试面板 =====
         var _origConsoleError = console.error;
@@ -211,7 +218,6 @@
         let filterChecked = {};       // {source: true/false}
         let chartsReady = false;
         let bestPriceData = [];
-        let totalVisibleLineCount = 0;
         
 
         const $ = (s) => document.querySelector(s);
@@ -257,6 +263,11 @@
             setTimeout(function(){ div.classList.add('fade-out'); setTimeout(function(){ div.remove(); },300); }, 3000);
         }
 
+        function showToastKey(key, type) {
+            var msg = __t(key);
+            showToast(msg, type || 'error');
+        }
+
         // ===== 移动端侧边栏 =====
         function toggleSidebar() {
             el.sidebar.classList.toggle('open');
@@ -264,23 +275,13 @@
         }
 
         // ===== 初始化图表 =====
-        var _initChartsRunning = false;
         function initBothCharts() {
-            if (_initChartsRunning) { debugLog('initBothCharts: 已在执行中，跳过'); return; }
-            if (chartsReady) { debugLog('initBothCharts: 图表已就绪，跳过'); return; }
-            _initChartsRunning = true;
             debugLog('initBothCharts 开始执行');
             forceMinHeight();
 
             if (!window.LightweightCharts) {
                 debugLog('等待 LightweightCharts 库加载...');
-                _initChartsRunning = false;
-                var ck = setInterval(function(){
-                    if(window.LightweightCharts && !chartsReady && !_initChartsRunning){
-                        clearInterval(ck);
-                        initBothCharts();
-                    }
-                }, 100);
+                var ck = setInterval(function(){ if(window.LightweightCharts){ clearInterval(ck); initBothCharts(); } }, 100);
                 return;
             }
 
@@ -292,38 +293,74 @@
                 debugLog('折线图容器: ' + Math.floor(lRect.width) + 'x' + Math.floor(lRect.height));
                 lineChart = LightweightCharts.createChart(el.lineChartEl, {
                 width: Math.floor(lRect.width), height: Math.floor(lRect.height),
-                layout: { background:{type:'solid',color:'#0d1117'}, textColor:'#8b949e', fontSize:10 },
-                grid: { vertLines:{color:'#21262d',style:LightweightCharts.LineStyle.Dotted}, horzLines:{color:'#21262d',style:LightweightCharts.LineStyle.Dotted} },
-                timeScale: { borderColor:'#21262d', timeVisible:false, tickMarkFormatter:function(t){ var d=new Date(t*1000); return (d.getMonth()+1)+'/'+d.getDate(); } },
-                rightPriceScale: { borderColor:'#21262d', scaleMargins:{top:0.06,bottom:0.06} },
+                layout: { background:{type:'solid',color:'#FFFFFF'}, textColor:'#6B6560', fontSize:10 },
+                grid: { vertLines:{color:'#F0EFED',style:LightweightCharts.LineStyle.Dotted}, horzLines:{color:'#F0EFED',style:LightweightCharts.LineStyle.Dotted} },
+                timeScale: { borderColor:'#E7E5E4', tickMarkFormatter:function(t){ var d=new Date(t*1000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); } },
+                rightPriceScale: { borderColor:'#E7E5E4', scaleMargins:{top:0.06,bottom:0.06} },
                 crosshair: { mode:LightweightCharts.CrosshairMode.Normal },
-                handleScroll: {vertTouchDrag:false}, handleScale:{axisPressedMouse:{time:true,price:true}},
+                handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true },
+                handleScale: { axisPressedMouseMove: { time: true, price: false }, mouseWheel: true, pinch: true },
             });
 
             var cRect = $('#candleChartContainer').getBoundingClientRect();
             candleChart = LightweightCharts.createChart(el.candleChartEl, {
                 width: Math.floor(cRect.width), height: Math.floor(cRect.height),
-                layout: { background:{type:'solid',color:'#0d1117'}, textColor:'#8b949e', fontSize:10 },
-                grid: { vertLines:{color:'#21262d',style:LightweightCharts.LineStyle.Dotted}, horzLines:{color:'#21262d',style:LightweightCharts.LineStyle.Dotted} },
-                timeScale: { borderColor:'#21262d', timeVisible:false, fixLeftEdge:true, fixRightEdge:true, barSpacing:10, minBarSpacing:6, tickMarkFormatter:function(t){ return t; } },
-                rightPriceScale: { borderColor:'#21262d', scaleMargins:{top:0.05,bottom:0.05} },
-                crosshair: { mode:LightweightCharts.CrosshairMode.Normal, vertLine:{color:'#58a6ff',width:1,labelBackgroundColor:'#58a6ff'}, horzLine:{color:'#58a6ff',width:1,labelBackgroundColor:'#58a6ff'} },
+                layout: { background:{type:'solid',color:'#FFFFFF'}, textColor:'#6B6560', fontSize:10 },
+                grid: { vertLines:{color:'#F0EFED',style:LightweightCharts.LineStyle.Dotted}, horzLines:{color:'#F0EFED',style:LightweightCharts.LineStyle.Dotted} },
+                timeScale: { borderColor:'#E7E5E4', fixLeftEdge:true, fixRightEdge:true, barSpacing:10, minBarSpacing:6, tickMarkFormatter:function(t){ var d=new Date(t*1000); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); } },
+                rightPriceScale: { borderColor:'#E7E5E4', scaleMargins:{top:0.05,bottom:0.05} },
+                crosshair: { mode:LightweightCharts.CrosshairMode.Normal, vertLine:{color:'#D97706',width:1,labelBackgroundColor:'#D97706'}, horzLine:{color:'#D97706',width:1,labelBackgroundColor:'#D97706'} },
                 handleScroll: {vertTouchDrag:false}, handleScale:{axisPressedMouse:{time:true,price:true}},
             });
 
             candleSeries = candleChart.addCandlestickSeries({
-                upColor:'#3fb950', downColor:'#f85149', borderDownColor:'#f85149', borderUpColor:'#3fb950',
-                wickDownColor:'#f85149', wickUpColor:'#3fb950', priceFormat:{type:'price',precision:0,minMove:1},
+                upColor:'#059669', downColor:'#DC2626', borderDownColor:'#DC2626', borderUpColor:'#059669',
+                wickDownColor:'#DC2626', wickUpColor:'#059669', priceFormat:{type:'price',precision:0,minMove:1},
             });
 
             el.lineSkeleton.style.display = 'none';
             el.candleSkeleton.style.display = 'none';
             debugLog('两个图表对象创建成功');
 
-            chartsReady = true;
-            _initChartsRunning = false;
-
             // 图表就绪后加载数据（currentProductId 应由 boot() 先设置好）
+
+            // 预创建所有平台的 LineSeries（解决 toggle 时 series 未创建的问题）
+            try {
+                if (window.__PLATFORM_IDS) {
+                    window.__PLATFORM_IDS.forEach(function(src){
+                        if (!lineSeriesMap[src]) {
+                            var ser = lineChart.addLineSeries({
+                                color: '#58a6ff',
+                                lineWidth: 2,
+                                priceFormat: {type:'price',precision:0,minMove:1},
+                                lastValueVisible: false,
+                                priceLineVisible: false,
+                                visible: false,
+                            });
+                            lineSeriesMap[src] = ser;
+                            debugLog('[diagnose] 预创建 LineSeries for ' + src);
+                        }
+                    });
+                } else {
+                    // 预先以通用方式创建一批 series（最多 20 个），后续 renderLineSeries 会复用/替换
+                    var commonColors = ['#58a6ff','#3fb950','#d29922','#f85149','#bc8cff','#79c0ff','#7ee787','#e3b341','#ff7b72','#ffa657','#a5d6ff','#79ffe1','#c9d1d9','#8b949e','#ffc107','#00bcd4','#e91e63','#9c27b0','#ff5722','#795548'];
+                    for (var i = 0; i < 20; i++) {
+                        var ser = lineChart.addLineSeries({
+                            color: commonColors[i % commonColors.length],
+                            lineWidth: 2,
+                            priceFormat: {type:'price',precision:0,minMove:1},
+                            lastValueVisible: false,
+                            priceLineVisible: false,
+                            visible: false,
+                        });
+                        lineSeriesMap['__prealloc_' + i] = ser;
+                    }
+                    debugLog('[diagnose] 预创建 20 个占位 LineSeries');
+                }
+            } catch(e) {
+                debugError('预创建 LineSeries 失败', e);
+            }
+
             if (currentProductId) loadDataForProduct(currentProductId);
 
             var rt;
@@ -338,28 +375,41 @@
             } catch (e) {
                 debugError('initBothCharts 异常', e);
                 chartsReady = false;
-                _initChartsRunning = false;
             }
         }
 
         // ===== 折线图可见性切换 =====
         function toggleLineVisibility(source, visible) {
+            debugLog('[diagnose] toggleLineVisibility called source=' + source + ' visible=' + visible + ' allSeriesData keys=' + Object.keys(allSeriesData).length);
             var ser = lineSeriesMap[source];
-            if (!ser) return;
+            if (!ser) { debugLog('[diagnose] toggleLineVisibility: series 不存在 for ' + source); return; }
 
-            // 确保 totalVisibleLineCount 不会低于 0
             if (visible) {
-                // 恢复数据
                 var data = allSeriesData[source];
+                debugLog('[diagnose] toggleLineVisibility show ' + source + ' data.length=' + (data ? data.length : 0));
                 if (data && data.length > 0) {
-                    ser.setData(data);
+                    try {
+                        ser.setData(data);
+                        debugLog('[diagnose] toggleLineVisibility setData 成功 for ' + source);
+                    } catch(e) {
+                        debugError('toggleLineVisibility setData 失败 for ' + source, e);
+                    }
+                    ser.applyOptions({ visible: true });
+                } else {
+                    // 数据尚未就绪（renderLineSeries 的 fetch 还没完成），先设为可见
+                    // 等 renderLineSeries 完成后会遍历 filterChecked 自动推数据
+                    debugLog('[diagnose] toggleLineVisibility: ' + source + ' 数据未就绪，先设可见等待推数据');
+                    ser.applyOptions({ visible: true });
                 }
-                ser.applyOptions({ visible: true });
-                if (typeof totalVisibleLineCount !== 'undefined') totalVisibleLineCount++;
             } else {
+                debugLog('[diagnose] toggleLineVisibility hide ' + source);
                 ser.applyOptions({ visible: false });
-                if (typeof totalVisibleLineCount !== 'undefined' && totalVisibleLineCount > 0) totalVisibleLineCount--;
             }
+
+            // 同步更新 lineEmpty 占位提示
+            var anyVisible = false;
+            Object.keys(filterChecked).forEach(function(k) { if (filterChecked[k] !== false) anyVisible = true; });
+            el.lineEmpty.style.display = anyVisible ? 'none' : 'flex';
 
             // 如果当前 K 线平台被隐藏 → 自动切换到第一个可见平台
             if (source === currentSource && !visible) {
@@ -389,28 +439,24 @@
             });
             el.filterBody.innerHTML = html;
 
-            // 平台复选框点击事件
+            // 复选框事件触发折线图可见性切换
             el.filterBody.querySelectorAll('input[type="checkbox"]').forEach(function(cb){
                 cb.addEventListener('change', function(){
                     var src = cb.dataset.source;
                     var visible = cb.checked;
+                    // 统计当前勾选数
+                    var checkedCount = 0;
+                    var checkedNames = [];
+                    el.filterBody.querySelectorAll('input[type="checkbox"]').forEach(function(c){
+                        if (c.checked) { checkedCount++; checkedNames.push(c.dataset.source); }
+                    });
+                    debugLog('[diagnose] 平台勾选变更: ' + src + ' -> ' + (visible ? '勾选' : '取消') + ' 当前共勾选 ' + checkedCount + ' 个: ' + checkedNames.join(','));
 
                     filterChecked[src] = visible;
-                    if (visible) {
-                        // 首次勾选：如果折线 series 还没建好或已清空，重新加载数据
-                        if (!lineSeriesMap[src] && currentProductId && chartsReady) {
-                            loadPlatformSeries(currentProductId);
-                            // 不 return — 让 toggleLineVisibility 处理图例可见性
-                        }
-                    }
                     toggleLineVisibility(src, visible);
 
                     // 同时更新图例样式
                     updateLegendItem(src, visible);
-
-                    // 折线空状态提示
-                    var anyChecked = Object.values(filterChecked).some(function(v){ return v; });
-                    el.lineEmpty.style.display = anyChecked ? 'none' : 'flex';
                 });
             });
         }
@@ -424,39 +470,50 @@
 
         // ===== 渲染折线图 =====
         function renderLineSeries(platformsData) {
-            try {
-            console.log('[PCWORK] renderLineSeries called, lineChart=' + !!lineChart + ' platforms=' + (platformsData ? platformsData.length : 0));
+            console.log('[PCWORK] renderLineSeries 被调用, 数据条数:', platformsData ? platformsData.length : 0);
+            debugLog('[diagnose] renderLineSeries 被调用, lineChart=' + !!lineChart + ' platforms=' + (platformsData ? platformsData.length : 0));
             if (!lineChart || !platformsData || platformsData.length === 0) return;
 
-            // 清除旧
-            Object.keys(lineSeriesMap).forEach(function(k){
-                try { lineChart.removeSeries(lineSeriesMap[k]); } catch(e) {}
-            });
-            lineSeriesMap = {};
-            allSeriesData = {};
-            totalVisibleLineCount = 0;
-            platformInfo.forEach(function(pi){ if (filterChecked[pi.id]) totalVisibleLineCount++; });
+            // 不删除旧 series，复用已存在的（包括 initBothCharts 预创建的）
+            var newSeriesMap = {};
+            var seriesColors = {};
+            // 先构建完整的数据对象，再一次性赋值到全局，避免遍历过程中被读取到半空状态
+            var newData = {};
+            var newTotalVisible = 0;
+            platformInfo.forEach(function(pi){ if (filterChecked[pi.id]) newTotalVisible++; });
 
             var legendHtml = '';
             platformsData.forEach(function(p) {
-                // 跳过无数据的平台
-                if (!p.series || p.series.length === 0) return;
                 var color = '#58a6ff';
                 platformInfo.forEach(function(pi){ if(pi.id === p.source) color = pi.color; });
+                seriesColors[p.source] = color;
 
-                var series;
-                try {
-                    series = lineChart.addLineSeries({
-                        color: color,
-                        lineWidth: 2,
-                        priceFormat: {type:'price',precision:0,minMove:1},
-                        lastValueVisible: false,
-                        priceLineVisible: false,
-                        visible: filterChecked[p.source] !== false,
-                    });
-                } catch(e) { debugError('addLineSeries error for ' + p.source, e); return; }
-
-                if (filterChecked[p.source] !== false) totalVisibleLineCount++;
+                // 复用已存在的 series，或创建新的
+                var series = lineSeriesMap[p.source];
+                if (!series) {
+                    // 尝试从预创建的占位中取一个
+                    var preallocKeys = Object.keys(lineSeriesMap).filter(function(k){ return k.indexOf('__prealloc_') === 0; });
+                    if (preallocKeys.length > 0) {
+                        var reuseKey = preallocKeys[0];
+                        series = lineSeriesMap[reuseKey];
+                        delete lineSeriesMap[reuseKey];
+                        debugLog('[diagnose] 复用预创建 series ' + reuseKey + ' 给 ' + p.source);
+                    } else {
+                        series = lineChart.addLineSeries({
+                            color: color,
+                            lineWidth: 2,
+                            priceFormat: {type:'price',precision:0,minMove:1},
+                            lastValueVisible: false,
+                            priceLineVisible: false,
+                            visible: false,
+                        });
+                        debugLog('[diagnose] 新建 LineSeries for ' + p.source);
+                    }
+                }
+                series.applyOptions({ color: color });
+                newSeriesMap[p.source] = series;
+                // 立即同步到 lineSeriesMap，让 toggleLineVisibility 能立刻找到
+                lineSeriesMap[p.source] = series;
 
                 var lastVal = p.series.length > 0 ? p.series[p.series.length-1].value : '--';
                 var displayVal = (typeof lastVal === 'number') ? '¥'+lastVal.toFixed(0) : '--';
@@ -469,42 +526,65 @@
                     '<span style="font-weight:600;color:var(--text-primary);">'+displayVal+'</span>' +
                 '</span>';
 
-                try {
                 var chartData = p.series.map(function(pt){
                     var parts = pt.time.split('-');
                     var d = new Date(parseInt(parts[0],10), parseInt(parts[1],10)-1, parseInt(parts[2],10));
                     return { time: Math.floor(d.getTime()/1000), value: pt.value };
                 });
 
-                allSeriesData[p.source] = chartData;
-
-                if (filterChecked[p.source] !== false) {
-                    series.setData(chartData);
-                }
-                } catch(e) { debugError('setData error for ' + p.source, e); }
-                lineSeriesMap[p.source] = series;
+                newData[p.source] = chartData;
+                debugLog('[diagnose] 平台 ' + p.source + ' chartData.length=' + chartData.length + ' 样例_time0=' + (chartData[0] ? JSON.stringify(chartData[0].time) : '空'));
             });
 
+            // 一次性赋值全局变量
+            allSeriesData = newData;
+            totalVisibleLineCount = newTotalVisible;
+            debugLog('[diagnose] allSeriesData 已赋值, keys=' + Object.keys(allSeriesData).length + ': ' + Object.keys(allSeriesData).join(','));
+
+            // 现在对 filterChecked 中标记为可见的平台执行 setData
+            Object.keys(filterChecked).forEach(function(src) {
+                if (filterChecked[src] !== false && allSeriesData[src] && allSeriesData[src].length > 0) {
+                    var ser = newSeriesMap[src];
+                    if (ser) {
+                        try {
+                            ser.setData(allSeriesData[src]);
+                            ser.applyOptions({ visible: true });
+                            debugLog('[diagnose] renderLineSeries setData 成功 for ' + src + ' 首条: time=' + allSeriesData[src][0].time + ' value=' + allSeriesData[src][0].value);
+                        } catch(e) {
+                            debugError('折线图 setData 失败 for ' + src, e);
+                            console.error('Line setData error for '+src+':', e);
+                        }
+                    }
+                }
+            });
+
+            // 清理旧的未复用的 series（预创建中多余的）
+            Object.keys(lineSeriesMap).forEach(function(k){
+                if (!newSeriesMap[k]) {
+                    try { lineChart.removeSeries(lineSeriesMap[k]); } catch(e) {}
+                    debugLog('[diagnose] 清理未复用 series: ' + k);
+                }
+            });
+            lineSeriesMap = newSeriesMap;
+
             el.lineLegend.innerHTML = legendHtml;
-            el.lineLegend.style.display = platformInfo.length > 0 ? 'flex' : 'none';
+            el.lineLegend.style.display = 'flex';
 
             // 图例点击 = 切换 K 线平台 + 高亮
             el.lineLegend.querySelectorAll('.legend-item').forEach(function(item){
                 item.addEventListener('click', function(e){
                     var src = item.dataset.source;
-                    if (src) switchKlineSource(src);
+                    switchKlineSource(src);
                 });
             });
 
-            var anyChecked = Object.values(filterChecked).some(function(v){ return v; });
-            el.lineEmpty.style.display = anyChecked ? 'none' : 'flex';
-            lineChart.timeScale().fitContent();
-            } catch(e) { debugError('renderLineSeries error', e); }
+            if (totalVisibleLineCount === 0) { el.lineEmpty.style.display = "flex"; debugLog('[diagnose] 折线图可见数为0，显示空状态'); } else { el.lineEmpty.style.display = "none"; }
+            try { lineChart.timeScale().fitContent(); debugLog('[diagnose] fitContent 调用成功'); } catch(e) { debugError('fitContent 失败', e); }
+            debugLog('[diagnose] renderLineSeries 完成，lineSeriesMap keys=' + Object.keys(lineSeriesMap).length);
         }
 
         // ===== 渲染 K 线 =====
         function renderCandleChart(data) {
-            try {
             console.log('[PCWORK] renderCandleChart called, candleChart=' + !!candleChart + ' candleSeries=' + !!candleSeries + ' data=' + (data ? data.length : 0));
             if (!candleChart || !candleSeries) return;
             el.candleLoading.classList.remove('visible');
@@ -529,15 +609,17 @@
                 try {
                     candleSeries.setData(chartData);
                     candleChart.timeScale().fitContent();
-                } catch(e) { debugError('setData candle error', e); }
+                } catch(e) {
+                    console.error('Candle setData error:', e, 'data:', chartData);
+                    if (el.candleError) { el.candleError.textContent = 'K线数据格式异常，请检查后端返回的 time 字段'; el.candleError.style.display = 'block'; }
+                }
             });
-            } catch(e) { debugError('renderCandleChart error', e); }
         }
 
         // ===== 产品列表 =====
         function renderProductList() {
             if (!products || products.length === 0) {
-                el.productList.innerHTML = '<li class="product-item" style="justify-content:center;text-align:center;color:var(--text-secondary);cursor:default;border-left:none;"><div class="product-price loading">暂无产品</div></li>';
+                el.productList.innerHTML = '<li class="product-item" style="justify-content:center;text-align:center;color:var(--text-secondary);cursor:default;border-left:none;"><div class="product-price loading">'+t('noProducts')+'</div></li>';
                 return;
             }
 
@@ -600,7 +682,7 @@
 
             var first = el.productList.querySelector('.product-item:not(.child-item)');
             if (first) { first.classList.add('active'); selectProduct(parseInt(first.dataset.id,10), first); }
-            el.productCount.textContent = '产品: '+products.length;
+            el.productCount.textContent = t('status.products') + ' ' + products.length;
         }
 
         function selectProduct(productId, li) {
@@ -609,6 +691,7 @@
             currentProductId = productId;
             var product = findProductById(productId);
             if (product) el.chartTitle.textContent = product.name + ' (' + product.category + ')';
+            else el.chartTitle.textContent = t('chart.selectProduct');
             if (chartsReady) loadDataForProduct(productId);
         }
 
@@ -624,48 +707,41 @@
             return null;
         }
 
-        // ===== 加载平台折线数据 =====
-        var _loadingPlatformSeries = false;  // 防止并发/重复加载
-        function loadPlatformSeries(productId) {
-            if (!productId || !lineChart) return;
-            if (_loadingPlatformSeries) { debugLog('loadPlatformSeries: 已在加载中，跳过'); return; }
-            _loadingPlatformSeries = true;
-            debugLog('loadPlatformSeries: product_id=' + productId);
+        // ===== 加载产品数据 =====
+        function loadDataForProduct(productId) {
+            if (!productId) { debugLog("loadDataForProduct: productId 为空，跳过"); return; }
+            debugLog('[diagnose] loadDataForProduct productId=' + productId);
             fetch('/api/platform_series?product_id='+productId+'&days=90')
                 .then(function(r){ return r.json(); })
                 .then(function(result){
-                    _loadingPlatformSeries = false;
-                    try {
-                        if (result.code === 0 && result.data && result.data.platforms) {
-                            renderLineSeries(result.data.platforms);
-                            // 有勾选平台时才加载 K 线
-                            var visibles = result.data.platforms.filter(function(p){ return filterChecked[p.source] !== false; });
-                            if (visibles.length > 0) {
-                                var def = currentSource;
-                                if (!def || !visibles.some(function(p){ return p.source === def; })) {
-                                    var jd = visibles.find(function(p){ return p.source === 'jd'; });
-                                    def = jd ? jd.source : visibles[0].source;
-                                }
-                                switchKlineSource(def);
-                            } else {
-                                el.candleEmpty.style.display = 'flex';
-                                el.currentSourceBadge.style.display = 'none';
-                                currentSource = null;
-                                try { if (candleSeries) candleSeries.setData([]); } catch(e) {}
-                            }
-                            // 更新空状态提示
-                            var anyChecked = Object.values(filterChecked).some(function(v){ return v; });
-                            el.lineEmpty.style.display = anyChecked ? 'none' : 'flex';
+                    debugLog('[diagnose] platform_series 返回 code=' + result.code + ' has_data=' + !!(result.data && result.data.platforms));
+                    if (result.code === 0 && result.data && result.data.platforms) {
+                        var plats = result.data.platforms;
+                        debugLog('[diagnose] 平台数=' + plats.length);
+                        if (plats.length > 0 && plats[0].series.length > 0) {
+                            debugLog('[diagnose] 第一个平台=' + plats[0].source + ' series数=' + plats[0].series.length);
+                            debugLog('[diagnose] 首条样例: ' + JSON.stringify(plats[0].series[0]));
+                            debugLog('[diagnose] 末条样例: ' + JSON.stringify(plats[0].series[plats[0].series.length-1]));
                         }
-                    } catch(e) { debugError('renderLineSeries error', e); showToast('数据渲染失败','error'); }
+                        renderLineSeries(result.data.platforms);
+                        // 默认 K 线平台
+                        var visibles = result.data.platforms.filter(function(p){ return filterChecked[p.source] !== false; });
+                        if (visibles.length > 0) {
+                            var def = currentSource;
+                            if (!def || !visibles.some(function(p){ return p.source === def; })) {
+                                var jd = visibles.find(function(p){ return p.source === 'jd'; });
+                                def = jd ? jd.source : visibles[0].source;
+                            }
+                            switchKlineSource(def);
+                        } else {
+                            el.candleEmpty.style.display = 'flex';
+                            el.currentSourceBadge.style.display = 'none';
+                            currentSource = null;
+                            if (candleSeries) try { candleSeries.setData([]); } catch(e) {}
+                        }
+                    }
                 })
-                .catch(function(e){ _loadingPlatformSeries = false; debugError('loadPlatformSeries fetch error', e); showToast('平台数据加载失败','error'); });
-        }
-
-        // ===== 加载产品数据（K线用，也调折线数据） =====
-        function loadDataForProduct(productId) {
-            if (!productId) { debugLog("loadDataForProduct: productId 为空，跳过"); return; }
-            loadPlatformSeries(productId);
+                .catch(function(){ showToastKey('toast.platformError','error'); });
         }
 
         // ===== K 线平台切换 =====
@@ -687,21 +763,17 @@
 
         function loadCandleData(source) {
             if (!currentProductId || !chartsReady) return;
-            try {
             el.candleLoading.classList.add('visible');
             el.candleEmpty.style.display = 'none';
             el.candleError.style.display = 'none';
             fetch('/api/platform_kline?product_id='+currentProductId+'&source='+source+'&type='+currentKType)
                 .then(function(r){ return r.json(); })
                 .then(function(result){
-                    try {
                     el.candleLoading.classList.remove('visible');
-                    if (result.code === 0 && result.data) renderCandleChart(result.data);
+                    if (result.code === 0) renderCandleChart(result.data);
                     else el.candleError.style.display = 'flex';
-                    } catch(e) { debugError('loadCandleData render error', e); el.candleError.style.display = 'flex'; }
                 })
-                .catch(function(e){ debugError('loadCandleData fetch error', e); el.candleLoading.classList.remove('visible'); el.candleError.style.display = 'flex'; showToast('K线数据加载失败','error'); });
-            } catch(e) { debugError('loadCandleData outer error', e); }
+                .catch(function(){ el.candleLoading.classList.remove('visible'); el.candleError.style.display = 'flex'; showToastKey('toast.candleError','error'); });
         }
 
         function switchKType(type) {
@@ -717,8 +789,12 @@
                 .then(function(result){
                     if (result.code === 0 && result.data) {
                         platformInfo = result.data.filter(function(p){ return p.has_data; });
-                        // 初始化 filterChecked
+                        // 注册平台 ID 列表到全局，供 initBothCharts 预创建 series
+                        window.__PLATFORM_IDS = platformInfo.map(function(p){ return p.id; });
+                        debugLog('[diagnose] 注册平台 ID 到 __PLATFORM_IDS: ' + window.__PLATFORM_IDS.join(','));
+                        // 初始化 filterChecked 全部为 false（全不选，用户手动勾选）
                         platformInfo.forEach(function(p){ filterChecked[p.id] = false; });
+                        debugLog('[diagnose] filterChecked 初始化为全部 false (全不选)');
 
                         // 下拉菜单
                         var selHtml = '';
@@ -734,23 +810,23 @@
                         // 全选/取消全选按钮
                         document.getElementById('selectAllBtn').addEventListener('click', function(){
                             platformInfo.forEach(function(p){ filterChecked[p.id] = true; });
-                            renderFilterPanel();
                             if (currentProductId && chartsReady) loadDataForProduct(currentProductId);
+                            renderFilterPanel();
                         });
                         document.getElementById('deselectAllBtn').addEventListener('click', function(){
                             platformInfo.forEach(function(p){ filterChecked[p.id] = false; });
-                            renderFilterPanel();
                             if (currentProductId && chartsReady) loadDataForProduct(currentProductId);
+                            renderFilterPanel();
                             el.candleEmpty.style.display = 'flex';
                             el.currentSourceBadge.style.display = 'none';
                             currentSource = null;
-                            if (candleSeries) candleSeries.setData([]);
+                            if (candleSeries) try { candleSeries.setData([]); } catch(e) {}
                         });
                         var names = platformInfo.map(function(p){ return p.name; });
                         var display = names.slice(0,5).join(', ');
                         if (names.length > 5) display += '...';
-                        el.platformCount.textContent = '已接入平台: '+display;
-                        el.platformCountBar.textContent = '平台: '+display;
+                        el.platformCount.textContent = __t('status.platforms') + ' ' + display;
+                        el.platformCountBar.textContent = t('status.platforms') + ' ' + display;
                     }
                 })
                 .catch(function(){});
@@ -764,20 +840,20 @@
                     if (result.code === 0 && result.data) {
                         var info = result.data;
                         if (info.time) {
-                            var t = info.time; if (t.length > 16) t = t.substring(0,16).replace('T',' ');
-                            el.headerUpdate.textContent = t;
-                            el.statusText.textContent = '运行中';
+                            var timeStr = info.time; if (timeStr.length > 16) timeStr = timeStr.substring(0,16).replace('T',' ');
+                            el.headerUpdate.textContent = timeStr;
+                            el.statusText.textContent = __t('status.running');
                             el.statusDot.className = 'status-dot online';
-                            el.dataSource.textContent = '来源: '+(info.source||'--');
+                            el.dataSource.textContent = __t('status.source') + ' ' + (info.source||'--');
                         } else {
-                            el.headerUpdate.textContent = '暂无数据';
-                            el.statusText.textContent = '等待数据';
+                            el.headerUpdate.textContent = '--';
+                            el.statusText.textContent = __t('status.waiting');
                             el.statusDot.className = 'status-dot';
-                            el.dataSource.textContent = '来源: --';
+                            el.dataSource.textContent = __t('status.source') + ' --';
                         }
                     }
                 })
-                .catch(function(){ el.statusText.textContent = '连接失败'; el.statusDot.className = 'status-dot offline'; });
+                .catch(function(){ el.statusText.textContent = __t('status.failed'); el.statusDot.className = 'status-dot offline'; });
         }
 
         function loadBestPrices() {
@@ -802,11 +878,11 @@
                     loadBestPrices();
                 })
                 .catch(function(){
-                    showToast('产品列表加载失败，请检查后端服务', 'error');
+                    showToastKey('toast.productError', 'error');
                     // 即使产品加载失败，也提供一个"重试"按钮
                     var retryBtn = document.createElement('div');
                     retryBtn.style.cssText = 'text-align:center;padding:12px;';
-                    retryBtn.innerHTML = '<span class="product-item" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--accent-blue);font-size:12px;">🔄 重试加载产品</span>';
+                    retryBtn.innerHTML = '<span class="product-item" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--accent-blue);font-size:12px;" data-lang="toast.retry">🔄 重试加载产品</span>';
                     retryBtn.onclick = function(){ location.reload(); };
                     el.productList.appendChild(retryBtn);
                 });
@@ -832,24 +908,84 @@
             // 移动端汉堡菜单
             el.hamburgerBtn.addEventListener('click', toggleSidebar);
             el.sidebarOverlay.addEventListener('click', toggleSidebar);
+
+            // 语言切换（lang.js 已自动初始化并注册 DOMContentLoaded，
+            // 但 boot 可能在此之后才执行，且需要绑定点击事件）
+            var langToggle = document.getElementById('langToggle');
+            if (langToggle) {
+                langToggle.addEventListener('click', function(){
+                    var next = getLang() === 'zh' ? 'en' : 'zh';
+                    setLang(next);
+                    applyLang();
+                });
+            }
+
+            // 确保语言已应用（lang.js 可能先于 DOM 完成，也可能漏掉）
+            applyLang();
         }
+
+        // 监听语言切换事件，更新动态文本
+        document.addEventListener('langchange', function(){
+            // 更新产品计数
+            var pCount = el.productList.querySelectorAll('.product-item:not(.child-item)').length;
+            el.productCount.textContent = __t('status.products') + ' ' + (pCount || products.length);
+            // 更新平台信息（保留动态数据部分）
+            if (platformInfo.length > 0) {
+                var names = platformInfo.map(function(p){ return p.name; });
+                var display = names.slice(0,5).join(', ');
+                if (names.length > 5) display += '...';
+                el.platformCount.textContent = __t('status.platforms') + ' ' + display;
+                el.platformCountBar.textContent = __t('status.platforms') + ' ' + display;
+            }
+            // 更新 dataSource (保留来源值)
+            var srcText = el.dataSource.textContent;
+            if (srcText) {
+                var parts = srcText.split(' ');
+                if (parts.length > 0) {
+                    var sourceVal = parts[parts.length - 1];
+                    el.dataSource.textContent = __t('status.source') + ' ' + sourceVal;
+                }
+            }
+            // 更新 headerUpdate time (保留时间值)
+            var timeText = el.headerUpdate.textContent;
+            if (timeText && timeText !== '--') {
+                // keep the time value, the label is handled by data-lang now
+            }
+            // 更新 statusText (连接状态由 loadStatus 管理)
+            // 更新 chartTitle（如果显示的是产品名+分类，保持不变；如果显示的是默认提示，重新翻译）
+            if (currentProductId) {
+                var product = findProductById(currentProductId);
+                if (product) {
+                    el.chartTitle.textContent = product.name + ' (' + product.category + ')';
+                } else {
+                    el.chartTitle.textContent = __t('chart.selectProduct');
+                }
+            } else {
+                el.chartTitle.textContent = __t('chart.selectProduct');
+            }
+        });
 
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
         else boot();
 
-        // LightweightCharts 库储备初始化（仅当 boot() 流程未触发时）
-        // 只有当库就绪、有选中产品、且图表从未初始化过才执行一次
+        // LightweightCharts 库加载检查：在 boot() 中的产品加载完成后显式调用
+        // 同时设置一个延迟后备，以防 boot() 先于库加载完成
+        // LightweightCharts 库后备检查：只有在库就绪、产品已选中、图表尚未初始化时才执行
         var _lwCheck = setInterval(function(){
-            if (chartsReady) { clearInterval(_lwCheck); return; }
-            if (window.LightweightCharts && currentProductId) {
+            if (window.LightweightCharts && currentProductId && !chartsReady) {
                 clearInterval(_lwCheck);
-                debugLog('储备初始化：库已就绪且产品已选中');
+                debugLog('后备初始化：库已就绪且产品已选中');
                 initBothCharts();
             }
-        }, 500);
+            // 如果 boot() 正常完成，chartsReady 已为 true，此 interval 什么也不做
+            if (chartsReady) clearInterval(_lwCheck);
+        }, 200);
 
 
         window.__PCWORK = { refreshData: function(){ if(currentProductId&&chartsReady) loadDataForProduct(currentProductId); loadStatus(); } };
+
+        console.log('折线图修复脚本已加载');
+        debugLog('[diagnose] 折线图修复脚本已加载');
 
     })();
 

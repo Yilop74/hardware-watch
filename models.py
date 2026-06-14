@@ -802,9 +802,9 @@ def _aggregate_k(product_id: int, period: str, min_days: int) -> List[Dict[str, 
 def _format_time_key(period_key: str, period: str):
     """
     将 period_key 转换为图表可识别的 time 格式。
-    - weekly: "2026-05-11"（该周周一）
-    - monthly: "2026-06"（YYYY-MM 字符串，LightweightCharts 原生支持）
-    - quarterly: "2026-04-01"（该季度第一天的日期字符串 YYYY-MM-DD）
+    - weekly: "2026-05-11"（该周周一，兼容 candlestickSeries）
+    - monthly: "2026-06-01" 字符串（当月首日）
+    - quarterly: "2026-04-01" 字符串（季度首日）
     """
     if period == "weekly":
         # key 格式 "2026-W23|2026-05-11" | 后为周一日期
@@ -813,15 +813,19 @@ def _format_time_key(period_key: str, period: str):
             return parts[1]  # "2026-05-11"
         return period_key
     elif period == "monthly":
+        # 将 "2026-06" 转换为 "2026-06-01"（当月第一天）
+        parts = period_key.split("-")
+        if len(parts) == 2:
+            return period_key + "-01"
         return period_key
     elif period == "quarterly":
-        # period_key 格式 "2026-Q2" → 转为该季度第一天 "2026-04-01"
+        # 将 "2026-Q2" 转换为 "2026-04-01"
         parts = period_key.split("-Q")
         if len(parts) == 2:
             year = parts[0]
-            q = int(parts[1])
-            month = (q - 1) * 3 + 1
-            return f"{year}-{month:02d}-01"
+            q = parts[1]
+            month_map = {"1": "01-01", "2": "04-01", "3": "07-01", "4": "10-01"}
+            return year + "-" + month_map.get(q, "01-01")
         return period_key
     return period_key
 
