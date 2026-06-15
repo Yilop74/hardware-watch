@@ -230,3 +230,24 @@ PRICE_RANGES = {
 
 # 动态均值偏差阈值 (±百分比)
 PRICE_MEAN_DEVIATION = 0.50
+
+# ====================================================================
+#  数据采集系统（Data Collector）配置
+# ====================================================================
+
+# 数据采集管道运行间隔（分钟）
+COLLECTOR_INTERVAL_MINUTES = 60
+
+# 启用 Fetcher 的平台列表（白名单，空列表表示全部启用）
+# 只在白名单中的平台才会被 Pipeline 调用。当列表为空时，所有已注册的 Fetcher 均启用。
+COLLECTOR_ENABLED_SOURCES = []
+
+# 采集时尝试的价格数量上限（超过此数量的候选价格将被截取）
+COLLECTOR_MAX_CANDIDATES = 30
+
+# Fetcher 全局超时（秒）
+COLLECTOR_FETCH_TIMEOUT = 60
+
+# 是否启用 Playwright 浏览器模式（某些平台需要）
+# True = 使用浏览器渲染，False = 使用静态 requests
+COLLECTOR_HEADLESS = True
