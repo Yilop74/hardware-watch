@@ -6,7 +6,7 @@
 import re
 import logging
 from typing import List, Optional
-from playwright.sync_api import sync_playwright, TimeoutError as PwTimeout
+from playwright.sync_api import sync_playwright
 
 from .base import BaseFetcher, FetchError
 from . import register
@@ -69,8 +69,8 @@ class JDFetcher(BaseFetcher):
                 # 等待商品列表容器出现
                 try:
                     page.wait_for_selector(".gl-item", timeout=15000)
-                except PwTimeout:
-                    logger.warning("[JD] 商品列表容器 .gl-item 未出现，可能被反爬")
+                except Exception:
+                    logger.warning("[JD] 商品列表容器 .gl-item 未出现（可能反爬或页面崩溃）")
                     browser.close()
                     return []
 
@@ -94,8 +94,6 @@ class JDFetcher(BaseFetcher):
 
                 browser.close()
 
-        except PwTimeout as e:
-            raise FetchError(f"[JD] 页面加载超时: {e}")
         except Exception as e:
             raise FetchError(f"[JD] 抓取异常: {e}")
 
