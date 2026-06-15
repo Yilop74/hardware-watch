@@ -2,6 +2,11 @@
 京东 Fetcher — 使用 Playwright 模拟浏览器搜索并提取商品价格。
 
 京东搜索页面需要 JavaScript 渲染，因此必须使用 browser 模式。
+
+Cookie 策略（2026-06）：
+京东搜索页现在需要登录态（pt_key / pt_pin Cookie）才能访问商品列表。
+- 若 config.COOKIES["jd"] 中配置了有效值 → 注入 Cookie，尝试登录态访问
+- 若未配置 → 以无登录模式运行，会输出清晰日志
 """
 import re
 import logging
@@ -10,6 +15,7 @@ from playwright.sync_api import sync_playwright
 
 from .base import BaseFetcher, FetchError
 from . import register
+from .cookie_utils import get_cookie_string, log_cookie_status
 
 logger = logging.getLogger(__name__)
 
@@ -22,31 +28,30 @@ class JDFetcher(BaseFetcher):
     京东搜索页价格抓取。
 
     策略：
-    1. 打开搜索页，等待商品列表渲染。
-    2. 从商品卡片的 ".gl-item" 中提取价格（.p-price i）。
-    3. 返回所有找到的价格（最多前 20 个）。
+    1. 读取 Cookie 配置。若有登录态 Cookie 则注入 Playwright context。
+    2. 打开搜索页，等待商品列表渲染。
+    3. 从商品卡片的 ".gl-item" 中提取价格（.p-price i）。
+    4. 返回所有找到的价格。
     """
 
     source = "jd"
 
     def __init__(self, headless: bool = True, timeout_ms: int = 30000):
-        """
-        Args:
-            headless: 是否无头模式。调试时可设为 False。
-            timeout_ms: 页面加载超时（毫秒）。
-        """
         self.headless = headless
         self.timeout_ms = timeout_ms
 
     def fetch(self, keyword: str) -> List[float]:
-        """
-        抓取京东商品价格。
-
-        返回多个候选价格，Pipeline 将取中位数或均值作为当日代表价格。
-        """
         import urllib.parse
         quoted = urllib.parse.quote(keyword)
         url = SEARCH_URL.replace("{keyword}", quoted)
+
+        # --- Cookie 状态 ---
+        cookie_string = get_cookie_string("jd")
+        if cookie_string:
+            logger.info(f"[JD] 检测到京东 Cookie（{len(cookie_string)} 字符），将注入登录态")
+        else:
+            logger.info("[JD] 未配置京东 Cookie，将以无登录模式运行，"
+                        "无法获取价格。如需采集，请在 config.py 中配置 COOKIES['jd']")
 
         prices: List[float] = []
 
@@ -61,6 +66,20 @@ class JDFetcher(BaseFetcher):
                     ),
                     viewport={"width": 1920, "height": 1080},
                 )
+
+                # 注入 Cookie（如果有）
+                if cookie_string:
+                    # 京东 Cookie 通常关联 passport.jd.com 和 jd.com 域名
+                    for domain in ["jd.com", ".jd.com", "passport.jd.com"]:
+                        context.add_cookies([
+                            {"name": pair.split("=", 1)[0],
+                             "value": pair.split("=", 1)[1],
+                             "domain": domain,
+                             "path": "/"}
+                            for pair in cookie_string.split("; ")
+                            if "=" in pair
+                        ])
+
                 page = context.new_page()
 
                 logger.info(f"[JD] 打开搜索页: {url}")
@@ -97,7 +116,6 @@ class JDFetcher(BaseFetcher):
         except Exception as e:
             raise FetchError(f"[JD] 抓取异常: {e}")
 
-        # 去重并排序
         prices = sorted(set(round(p, 2) for p in prices))
         logger.info(f"[JD] 关键词 '{keyword}' 共提取 {len(prices)} 个价格: {prices}")
         return prices
@@ -105,7 +123,6 @@ class JDFetcher(BaseFetcher):
     @staticmethod
     def _parse_price_text(text: str) -> Optional[float]:
         """从价格文本字符串中解析浮点数。"""
-        # 京东价格格式如 "¥2,599.00" 或 "2599"
         cleaned = re.sub(r'[^\d.]', '', text.replace(',', ''))
         try:
             val = float(cleaned)

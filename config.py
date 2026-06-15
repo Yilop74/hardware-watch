@@ -251,3 +251,74 @@ COLLECTOR_FETCH_TIMEOUT = 60
 # 是否启用 Playwright 浏览器模式（某些平台需要）
 # True = 使用浏览器渲染，False = 使用静态 requests
 COLLECTOR_HEADLESS = True
+
+# ====================================================================
+#  平台 Cookie 配置
+#  用户需在浏览器中登录对应网站，通过开发者工具 Application → Cookies
+#  获取所需字段值，填入下方对应平台。
+#
+#  获取步骤:
+#   1. 在浏览器中登录目标网站（如 https://www.jd.com）
+#   2. 按 F12 打开开发者工具
+#   3. 切换到 Application（或"应用"）选项卡
+#   4. 左侧选择 Cookies → 对应域名
+#   5. 找到所需字段名（如 pt_key、pt_pin），复制值到下方
+#
+#  如果值为 None 或包含"在此填入"，Fetcher 会跳过 Cookie 注入，
+#  以无登录模式运行并给出日志提示。
+# ====================================================================
+COOKIES = {
+    "jd": {
+        "pt_key": None,
+        "pt_pin": None,
+    },
+    "xianyu": {
+        # 闲鱼与淘宝共用 Cookie（同属阿里系，域名 s.2.taobao.com）
+        # 需从 s.2.taobao.com 或 taobao.com 域名下获取
+    },
+    "taobao": {
+        # 需从 taobao.com 域名下获取
+    },
+    "pdd": {
+        # 需从 pinduoduo.com 或 yangkeduo.com 域名下获取
+    },
+    "suning": {
+        # 需从 suning.com 域名下获取
+    },
+    "gome": {
+        # 需从 gome.com.cn 域名下获取
+    },
+    "amazon": {
+        # 需从 amazon.cn 域名下获取
+    },
+    "douyin": {
+        # 需从 douyin.com 域名下获取
+    },
+    "kuaishou": {
+        # 需从 kuaishou.com 域名下获取
+    },
+    "zhuanzhuan": {
+        # 需从 zhuanzhuan.com 域名下获取
+    },
+    "smzdm": {
+        # 需从 smzdm.com 域名下获取
+    },
+    "manmanbuy": {
+        # 需从 manmanbuy.com 域名下获取
+    },
+    "fenqile": {
+        # 需从 fenqile.com 域名下获取
+    },
+    "paipai": {
+        # 需从 paipai.com 域名下获取
+    },
+    "msi_store": {
+        # 需从 store.msi.com 域名下获取
+    },
+    "asus_store": {
+        # 需从 asus.com.cn 域名下获取
+    },
+    "jd_global": {
+        # 与京东共用 Cookie（同属 jd.com 域名体系）
+    },
+}
