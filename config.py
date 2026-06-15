@@ -269,8 +269,8 @@ COLLECTOR_HEADLESS = True
 # ====================================================================
 COOKIES = {
     "jd": {
-        "pt_key": None,
-        "pt_pin": None,
+        "pt_key":"AASBKE7rOxgWQziEh",
+        "pt_pin":"jd_4338579350c33",
     },
     "xianyu": {
         # 闲鱼与淘宝共用 Cookie（同属阿里系，域名 s.2.taobao.com）
