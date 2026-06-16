@@ -416,6 +416,11 @@
                 var nextSource = getFirstVisibleSource();
                 if (nextSource) switchKlineSource(nextSource);
             }
+
+            // 如果勾选了平台但当前没有 K 线平台 → 自动选中该平台加载 K 线
+            if (visible && !currentSource) {
+                switchKlineSource(source);
+            }
         }
 
         function getFirstVisibleSource() {
@@ -480,6 +485,7 @@
             // 先构建完整的数据对象，再一次性赋值到全局，避免遍历过程中被读取到半空状态
             var newData = {};
             var newTotalVisible = 0;
+            var totalVisibleLineCount;
             platformInfo.forEach(function(pi){ if (filterChecked[pi.id]) newTotalVisible++; });
 
             var legendHtml = '';
@@ -605,15 +611,14 @@
                 return item;
             });
 
-            requestAnimationFrame(function(){
-                try {
-                    candleSeries.setData(chartData);
-                    candleChart.timeScale().fitContent();
-                } catch(e) {
-                    console.error('Candle setData error:', e, 'data:', chartData);
-                    if (el.candleError) { el.candleError.textContent = 'K线数据格式异常，请检查后端返回的 time 字段'; el.candleError.style.display = 'block'; }
-                }
-            });
+            // 移除 requestAnimationFrame 包装，立即设置数据，避免异步导致旧数据覆盖或"卡死"问题
+            try {
+                candleSeries.setData(chartData);
+                candleChart.timeScale().fitContent();
+            } catch(e) {
+                console.error('Candle setData error:', e, 'data:', chartData);
+                if (el.candleError) { el.candleError.textContent = 'K线数据格式异常，请检查后端返回的 time 字段'; el.candleError.style.display = 'block'; }
+            }
         }
 
         // ===== 产品列表 =====
@@ -708,12 +713,33 @@
         }
 
         // ===== 加载产品数据 =====
+        // 请求序列号，用于判断过时的 fetch 回调
+        var _fetchSeq = 0;
+        var _candleFetchSeq = 0;
+
         function loadDataForProduct(productId) {
             if (!productId) { debugLog("loadDataForProduct: productId 为空，跳过"); return; }
             debugLog('[diagnose] loadDataForProduct productId=' + productId);
+            // 增加序列号，旧请求返回时被忽略
+            var seq = ++_fetchSeq;
+            // 切换产品时立即清空旧图表数据，避免显示过时内容
+            if (candleSeries) {
+                try { candleSeries.setData([]); } catch(e) {}
+            }
+            Object.keys(lineSeriesMap).forEach(function(k) {
+                try { lineSeriesMap[k].setData([]); lineSeriesMap[k].applyOptions({ visible: false }); } catch(e) {}
+            });
+            el.candleEmpty.style.display = 'flex';
+            el.currentSourceBadge.style.display = 'none';
+
             fetch('/api/platform_series?product_id='+productId+'&days=90')
                 .then(function(r){ return r.json(); })
                 .then(function(result){
+                    // 检查是否为最新的请求，防止旧请求覆盖新数据
+                    if (seq !== _fetchSeq) {
+                        debugLog('[diagnose] loadDataForProduct: 跳过过期请求 seq=' + seq + ' currentSeq=' + _fetchSeq);
+                        return;
+                    }
                     debugLog('[diagnose] platform_series 返回 code=' + result.code + ' has_data=' + !!(result.data && result.data.platforms));
                     if (result.code === 0 && result.data && result.data.platforms) {
                         var plats = result.data.platforms;
@@ -763,17 +789,22 @@
 
         function loadCandleData(source) {
             if (!currentProductId || !chartsReady) return;
+            var seq = ++_candleFetchSeq;
             el.candleLoading.classList.add('visible');
             el.candleEmpty.style.display = 'none';
             el.candleError.style.display = 'none';
             fetch('/api/platform_kline?product_id='+currentProductId+'&source='+source+'&type='+currentKType)
                 .then(function(r){ return r.json(); })
                 .then(function(result){
+                    if (seq !== _candleFetchSeq) {
+                        debugLog('[diagnose] loadCandleData: 跳过过期请求 seq=' + seq);
+                        return;
+                    }
                     el.candleLoading.classList.remove('visible');
                     if (result.code === 0) renderCandleChart(result.data);
                     else el.candleError.style.display = 'flex';
                 })
-                .catch(function(){ el.candleLoading.classList.remove('visible'); el.candleError.style.display = 'flex'; showToastKey('toast.candleError','error'); });
+                .catch(function(){ if (seq === _candleFetchSeq) { el.candleLoading.classList.remove('visible'); el.candleError.style.display = 'flex'; } showToastKey('toast.candleError','error'); });
         }
 
         function switchKType(type) {
