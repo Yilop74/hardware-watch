@@ -5,6 +5,9 @@ __pycache__/
 crawler.log
 *.lock
 app.log
+data_collector/logs/*.log
+data_collector/logs/*.png
+.vscode/
 .idea/
 .claude/
 *.egg-info/
